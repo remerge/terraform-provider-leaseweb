@@ -46,12 +46,18 @@ type diskModel struct {
 // data source and resource both expose. Values the API leaves out are null.
 type serverDetails struct {
 	AssetID                            types.String
+	Brand                              types.String
+	Chassis                            types.String
 	ContractID                         types.String
 	CPUQuantity                        types.Int32
 	CPUType                            types.String
+	Disks                              types.List
+	HardwareRaidCapable                types.Bool
+	HardwareRaidNvmeCapable            types.Bool
 	InternalGateway                    types.String
 	InternalIP                         types.String
 	InternalMAC                        types.String
+	InternalPorts                      types.List
 	IsAutomationFeatureAvailable       types.Bool
 	IsIPMIRebootFeatureAvailable       types.Bool
 	IsPowerCycleFeatureAvailable       types.Bool
@@ -61,10 +67,13 @@ type serverDetails struct {
 	LocationSite                       types.String
 	LocationSuite                      types.String
 	LocationUnit                       types.String
+	PCICards                           types.List
+	PowerPorts                         types.List
 	PublicGateway                      types.String
 	PublicIP                           types.String
 	PublicIPNullRouted                 types.Bool
 	PublicMAC                          types.String
+	PublicPorts                        types.List
 	RackCapacity                       types.String
 	RackID                             types.String
 	RackType                           types.String
@@ -74,18 +83,8 @@ type serverDetails struct {
 	RemoteGateway                      types.String
 	RemoteIP                           types.String
 	RemoteMAC                          types.String
+	RemotePorts                        types.List
 	SerialNumber                       types.String
-
-	PublicPorts             types.List
-	InternalPorts           types.List
-	RemotePorts             types.List
-	PowerPorts              types.List
-	Brand                   types.String
-	Chassis                 types.String
-	HardwareRaidCapable     types.Bool
-	HardwareRaidNvmeCapable types.Bool
-	Disks                   types.List
-	PCICards                types.List
 }
 
 func newServerDetails(
@@ -227,12 +226,18 @@ func newServerDetails(
 
 	return serverDetails{
 		AssetID:                            types.StringValue(server.GetAssetId()),
+		Brand:                              types.StringPointerValue(brand),
+		Chassis:                            types.StringPointerValue(chassis),
 		ContractID:                         types.StringPointerValue(contractID),
 		CPUQuantity:                        types.Int32PointerValue(cpuQuantity),
 		CPUType:                            types.StringPointerValue(cpuType),
+		Disks:                              disks,
+		HardwareRaidCapable:                types.BoolPointerValue(hardwareRaidCapable),
+		HardwareRaidNvmeCapable:            types.BoolPointerValue(hardwareRaidNvmeCapable),
 		InternalGateway:                    types.StringPointerValue(internalGateway),
 		InternalIP:                         types.StringPointerValue(internalIP),
 		InternalMAC:                        types.StringPointerValue(internalMAC),
+		InternalPorts:                      portList(internalPorts, hasInternal),
 		IsAutomationFeatureAvailable:       types.BoolPointerValue(automation),
 		IsIPMIRebootFeatureAvailable:       types.BoolPointerValue(ipmiReboot),
 		IsPowerCycleFeatureAvailable:       types.BoolPointerValue(powerCycle),
@@ -242,10 +247,13 @@ func newServerDetails(
 		LocationSite:                       types.StringPointerValue(locationSite),
 		LocationSuite:                      types.StringPointerValue(locationSuite),
 		LocationUnit:                       types.StringPointerValue(locationUnit),
+		PCICards:                           pciCards,
+		PowerPorts:                         portList(server.GetPowerPorts(), true),
 		PublicGateway:                      types.StringPointerValue(publicGateway),
 		PublicIP:                           types.StringPointerValue(publicIP),
 		PublicIPNullRouted:                 types.BoolPointerValue(publicIPNullRouted),
 		PublicMAC:                          types.StringPointerValue(publicMAC),
+		PublicPorts:                        portList(publicPorts, hasPublic),
 		RackCapacity:                       types.StringPointerValue(rackCapacity),
 		RackID:                             types.StringPointerValue(rackID),
 		RackType:                           types.StringPointerValue(rackType),
@@ -255,18 +263,8 @@ func newServerDetails(
 		RemoteGateway:                      types.StringPointerValue(remoteGateway),
 		RemoteIP:                           types.StringPointerValue(remoteIP),
 		RemoteMAC:                          types.StringPointerValue(remoteMAC),
+		RemotePorts:                        portList(remotePorts, hasRemote),
 		SerialNumber:                       types.StringValue(server.GetSerialNumber()),
-
-		PublicPorts:             portList(publicPorts, hasPublic),
-		InternalPorts:           portList(internalPorts, hasInternal),
-		RemotePorts:             portList(remotePorts, hasRemote),
-		PowerPorts:              portList(server.GetPowerPorts(), true),
-		Brand:                   types.StringPointerValue(brand),
-		Chassis:                 types.StringPointerValue(chassis),
-		HardwareRaidCapable:     types.BoolPointerValue(hardwareRaidCapable),
-		HardwareRaidNvmeCapable: types.BoolPointerValue(hardwareRaidNvmeCapable),
-		Disks:                   disks,
-		PCICards:                pciCards,
 	}, diags
 }
 

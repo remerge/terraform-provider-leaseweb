@@ -35,12 +35,18 @@ type serverResource struct {
 type serverResourceModel struct {
 	ID                                 types.String `tfsdk:"id"`
 	AssetID                            types.String `tfsdk:"asset_id"`
+	Brand                              types.String `tfsdk:"brand"`
+	Chassis                            types.String `tfsdk:"chassis"`
 	ContractID                         types.String `tfsdk:"contract_id"`
 	CPUQuantity                        types.Int32  `tfsdk:"cpu_quantity"`
 	CPUType                            types.String `tfsdk:"cpu_type"`
+	Disks                              types.List   `tfsdk:"disks"`
+	HardwareRaidCapable                types.Bool   `tfsdk:"hardware_raid_capable"`
+	HardwareRaidNvmeCapable            types.Bool   `tfsdk:"hardware_raid_nvme_capable"`
 	InternalGateway                    types.String `tfsdk:"internal_gateway"`
 	InternalIP                         types.String `tfsdk:"internal_ip"`
 	InternalMAC                        types.String `tfsdk:"internal_mac"`
+	InternalPorts                      types.List   `tfsdk:"internal_ports"`
 	IsAutomationFeatureAvailable       types.Bool   `tfsdk:"is_automation_feature_available"`
 	IsIPMIRebootFeatureAvailable       types.Bool   `tfsdk:"is_ipmi_reboot_feature_available"`
 	IsPowerCycleFeatureAvailable       types.Bool   `tfsdk:"is_power_cycle_feature_available"`
@@ -50,10 +56,13 @@ type serverResourceModel struct {
 	LocationSite                       types.String `tfsdk:"location_site"`
 	LocationSuite                      types.String `tfsdk:"location_suite"`
 	LocationUnit                       types.String `tfsdk:"location_unit"`
+	PCICards                           types.List   `tfsdk:"pci_cards"`
+	PowerPorts                         types.List   `tfsdk:"power_ports"`
 	PublicGateway                      types.String `tfsdk:"public_gateway"`
 	PublicIP                           types.String `tfsdk:"public_ip"`
 	PublicIPNullRouted                 types.Bool   `tfsdk:"public_ip_null_routed"`
 	PublicMAC                          types.String `tfsdk:"public_mac"`
+	PublicPorts                        types.List   `tfsdk:"public_ports"`
 	RackCapacity                       types.String `tfsdk:"rack_capacity"`
 	RackID                             types.String `tfsdk:"rack_id"`
 	RackType                           types.String `tfsdk:"rack_type"`
@@ -63,17 +72,8 @@ type serverResourceModel struct {
 	RemoteGateway                      types.String `tfsdk:"remote_gateway"`
 	RemoteIP                           types.String `tfsdk:"remote_ip"`
 	RemoteMAC                          types.String `tfsdk:"remote_mac"`
-	SerialNumber                       types.String `tfsdk:"serial_number"`
-	PublicPorts                        types.List   `tfsdk:"public_ports"`
-	InternalPorts                      types.List   `tfsdk:"internal_ports"`
 	RemotePorts                        types.List   `tfsdk:"remote_ports"`
-	PowerPorts                         types.List   `tfsdk:"power_ports"`
-	Brand                              types.String `tfsdk:"brand"`
-	Chassis                            types.String `tfsdk:"chassis"`
-	HardwareRaidCapable                types.Bool   `tfsdk:"hardware_raid_capable"`
-	HardwareRaidNvmeCapable            types.Bool   `tfsdk:"hardware_raid_nvme_capable"`
-	Disks                              types.List   `tfsdk:"disks"`
-	PCICards                           types.List   `tfsdk:"pci_cards"`
+	SerialNumber                       types.String `tfsdk:"serial_number"`
 	ReverseLookup                      types.String `tfsdk:"reverse_lookup"`
 	DHCPLease                          types.String `tfsdk:"dhcp_lease"`
 	PoweredOn                          types.Bool   `tfsdk:"powered_on"`
@@ -130,6 +130,16 @@ func (s *serverResource) Schema(
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
+			"brand": schema.StringAttribute{
+				Computed:      true,
+				Description:   "The brand of the server.",
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+			},
+			"chassis": schema.StringAttribute{
+				Computed:      true,
+				Description:   "The chassis (model) of the server.",
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+			},
 			"contract_id": schema.StringAttribute{
 				Computed:    true,
 				Description: "The unique identifier of the contract.",
@@ -151,6 +161,22 @@ func (s *serverResource) Schema(
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
+			"disks": schema.ListNestedAttribute{
+				Computed:      true,
+				Description:   "The disk groups of the server.",
+				NestedObject:  schema.NestedAttributeObject{Attributes: resourceDiskAttributes()},
+				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
+			},
+			"hardware_raid_capable": schema.BoolAttribute{
+				Computed:      true,
+				Description:   "Whether the server supports hardware RAID.",
+				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+			},
+			"hardware_raid_nvme_capable": schema.BoolAttribute{
+				Computed:      true,
+				Description:   "Whether the server supports hardware RAID over NVMe disks.",
+				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+			},
 			"internal_gateway": schema.StringAttribute{
 				Computed:    true,
 				Description: "Internal gateway.",
@@ -171,6 +197,12 @@ func (s *serverResource) Schema(
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
+			},
+			"internal_ports": schema.ListNestedAttribute{
+				Computed:      true,
+				Description:   "Switch ports the internal network interface is connected to.",
+				NestedObject:  schema.NestedAttributeObject{Attributes: resourcePortAttributes()},
+				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
 			},
 			"is_automation_feature_available": schema.BoolAttribute{
 				Computed:    true,
@@ -235,6 +267,18 @@ func (s *serverResource) Schema(
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
+			"pci_cards": schema.ListAttribute{
+				Computed:      true,
+				ElementType:   types.StringType,
+				Description:   "Descriptions of the PCI cards in the server.",
+				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
+			},
+			"power_ports": schema.ListNestedAttribute{
+				Computed:      true,
+				Description:   "PDU ports the server is connected to.",
+				NestedObject:  schema.NestedAttributeObject{Attributes: resourcePortAttributes()},
+				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
+			},
 			"public_gateway": schema.StringAttribute{
 				Computed:    true,
 				Description: "Public gateway.",
@@ -260,6 +304,12 @@ func (s *serverResource) Schema(
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
+			},
+			"public_ports": schema.ListNestedAttribute{
+				Computed:      true,
+				Description:   "Switch ports the public network interface is connected to.",
+				NestedObject:  schema.NestedAttributeObject{Attributes: resourcePortAttributes()},
+				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
 			},
 			"rack_capacity": schema.StringAttribute{
 				Computed:    true,
@@ -325,68 +375,18 @@ func (s *serverResource) Schema(
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"serial_number": schema.StringAttribute{
-				Computed:    true,
-				Description: "Serial number of server.",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
-			"public_ports": schema.ListNestedAttribute{
-				Computed:      true,
-				Description:   "Switch ports the public network interface is connected to.",
-				NestedObject:  schema.NestedAttributeObject{Attributes: resourcePortAttributes()},
-				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-			},
-			"internal_ports": schema.ListNestedAttribute{
-				Computed:      true,
-				Description:   "Switch ports the internal network interface is connected to.",
-				NestedObject:  schema.NestedAttributeObject{Attributes: resourcePortAttributes()},
-				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-			},
 			"remote_ports": schema.ListNestedAttribute{
 				Computed:      true,
 				Description:   "Switch ports the remote management interface is connected to.",
 				NestedObject:  schema.NestedAttributeObject{Attributes: resourcePortAttributes()},
 				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
 			},
-			"power_ports": schema.ListNestedAttribute{
-				Computed:      true,
-				Description:   "PDU ports the server is connected to.",
-				NestedObject:  schema.NestedAttributeObject{Attributes: resourcePortAttributes()},
-				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-			},
-			"brand": schema.StringAttribute{
-				Computed:      true,
-				Description:   "The brand of the server.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
-			"chassis": schema.StringAttribute{
-				Computed:      true,
-				Description:   "The chassis (model) of the server.",
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
-			"hardware_raid_capable": schema.BoolAttribute{
-				Computed:      true,
-				Description:   "Whether the server supports hardware RAID.",
-				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
-			},
-			"hardware_raid_nvme_capable": schema.BoolAttribute{
-				Computed:      true,
-				Description:   "Whether the server supports hardware RAID over NVMe disks.",
-				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
-			},
-			"disks": schema.ListNestedAttribute{
-				Computed:      true,
-				Description:   "The disk groups of the server.",
-				NestedObject:  schema.NestedAttributeObject{Attributes: resourceDiskAttributes()},
-				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-			},
-			"pci_cards": schema.ListAttribute{
-				Computed:      true,
-				ElementType:   types.StringType,
-				Description:   "Descriptions of the PCI cards in the server.",
-				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
+			"serial_number": schema.StringAttribute{
+				Computed:    true,
+				Description: "Serial number of server.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 			},
 			"reverse_lookup": schema.StringAttribute{
 				Optional:    true,
@@ -556,12 +556,18 @@ func (s *serverResource) Read(
 			serverResourceModel{
 				ID:                                 types.StringValue(server.GetId()),
 				AssetID:                            details.AssetID,
+				Brand:                              details.Brand,
+				Chassis:                            details.Chassis,
 				ContractID:                         details.ContractID,
 				CPUQuantity:                        details.CPUQuantity,
 				CPUType:                            details.CPUType,
+				Disks:                              details.Disks,
+				HardwareRaidCapable:                details.HardwareRaidCapable,
+				HardwareRaidNvmeCapable:            details.HardwareRaidNvmeCapable,
 				InternalGateway:                    details.InternalGateway,
 				InternalIP:                         details.InternalIP,
 				InternalMAC:                        details.InternalMAC,
+				InternalPorts:                      details.InternalPorts,
 				IsAutomationFeatureAvailable:       details.IsAutomationFeatureAvailable,
 				IsIPMIRebootFeatureAvailable:       details.IsIPMIRebootFeatureAvailable,
 				IsPowerCycleFeatureAvailable:       details.IsPowerCycleFeatureAvailable,
@@ -571,10 +577,13 @@ func (s *serverResource) Read(
 				LocationSite:                       details.LocationSite,
 				LocationSuite:                      details.LocationSuite,
 				LocationUnit:                       details.LocationUnit,
+				PCICards:                           details.PCICards,
+				PowerPorts:                         details.PowerPorts,
 				PublicGateway:                      details.PublicGateway,
 				PublicIP:                           details.PublicIP,
 				PublicIPNullRouted:                 details.PublicIPNullRouted,
 				PublicMAC:                          details.PublicMAC,
+				PublicPorts:                        details.PublicPorts,
 				RackCapacity:                       details.RackCapacity,
 				RackID:                             details.RackID,
 				RackType:                           details.RackType,
@@ -584,17 +593,8 @@ func (s *serverResource) Read(
 				RemoteGateway:                      details.RemoteGateway,
 				RemoteIP:                           details.RemoteIP,
 				RemoteMAC:                          details.RemoteMAC,
-				SerialNumber:                       details.SerialNumber,
-				PublicPorts:                        details.PublicPorts,
-				InternalPorts:                      details.InternalPorts,
 				RemotePorts:                        details.RemotePorts,
-				PowerPorts:                         details.PowerPorts,
-				Brand:                              details.Brand,
-				Chassis:                            details.Chassis,
-				HardwareRaidCapable:                details.HardwareRaidCapable,
-				HardwareRaidNvmeCapable:            details.HardwareRaidNvmeCapable,
-				Disks:                              details.Disks,
-				PCICards:                           details.PCICards,
+				SerialNumber:                       details.SerialNumber,
 				ReverseLookup:                      types.StringValue(reverseLookup),
 				DHCPLease:                          types.StringValue(dhcpLease),
 				PoweredOn:                          types.BoolValue(poweredOn),
