@@ -1,6 +1,7 @@
 package dedicatedserver
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 
@@ -20,7 +21,8 @@ func TestServerDetailsIPAddresses(t *testing.T) {
 		}
 	}`), &server))
 
-	details := newServerDetails(&server)
+	details, diags := newServerDetails(context.Background(), &server)
+	require.False(t, diags.HasError(), diags)
 
 	assert.Equal(t, types.StringValue("95.211.20.42/26"), details.PublicIP, "kept as the API returns it")
 	assert.Equal(t, types.StringValue("10.18.188.22/26"), details.RemoteIP, "kept as the API returns it")

@@ -41,13 +41,19 @@ resource "leaseweb_dedicated_server" "web01" {
 ### Read-Only
 
 - `asset_id` (String) The Asset ID of the server.
+- `brand` (String) The brand of the server.
+- `chassis` (String) The chassis (model) of the server.
 - `contract_id` (String) The unique identifier of the contract.
 - `cpu_quantity` (Number) The quantity of the cpu.
 - `cpu_type` (String) The type of the cpu.
+- `disks` (Attributes List) The disk groups of the server. (see [below for nested schema](#nestedatt--disks))
+- `hardware_raid_capable` (Boolean) Whether the server supports hardware RAID.
+- `hardware_raid_nvme_capable` (Boolean) Whether the server supports hardware RAID over NVMe disks.
 - `id` (String) The unique identifier of the server.
 - `internal_gateway` (String) Internal gateway.
 - `internal_ip` (String) Internal ip address as the API returns it, including the prefix length.
 - `internal_mac` (String) Internal mac address.
+- `internal_ports` (Attributes List) Switch ports the internal network interface is connected to. (see [below for nested schema](#nestedatt--internal_ports))
 - `is_automation_feature_available` (Boolean) To check if automation feature is available for the server.
 - `is_ipmi_reboot_feature_available` (Boolean) To check if ipmi_reboot feature is available for the server.
 - `is_power_cycle_feature_available` (Boolean) To check if power_cycle feature is available for the server.
@@ -58,9 +64,12 @@ resource "leaseweb_dedicated_server" "web01" {
 - `location_site` (String) The site of the location.
 - `location_suite` (String) The suite of the location.
 - `location_unit` (String) The unit of the location.
+- `pci_cards` (List of String) Descriptions of the PCI cards in the server.
+- `power_ports` (Attributes List) PDU ports the server is connected to. (see [below for nested schema](#nestedatt--power_ports))
 - `public_gateway` (String) Public gateway.
 - `public_ip` (String) Public ip address as the API returns it, including the prefix length.
 - `public_mac` (String) Public mac address.
+- `public_ports` (Attributes List) Switch ports the public network interface is connected to. (see [below for nested schema](#nestedatt--public_ports))
 - `rack_capacity` (String) The capacity of the rack.
 - `rack_id` (String) The ID of the rack.
 - `rack_type` (String) The type of the rack.
@@ -70,7 +79,30 @@ resource "leaseweb_dedicated_server" "web01" {
 - `remote_ip` (String) Remote ip address as the API returns it, including the prefix length.
 - `remote_mac` (String) Remote mac address.
 - `remote_management_ip` (String, Deprecated) The remote management IP of the dedicated server, without prefix length.
+- `remote_ports` (Attributes List) Switch ports the remote management interface is connected to. (see [below for nested schema](#nestedatt--remote_ports))
 - `serial_number` (String) Serial number of server.
+
+<a id="nestedatt--disks"></a>
+### Nested Schema for `disks`
+
+Read-Only:
+
+- `amount` (Number) The number of disks of this kind.
+- `id` (String) The disk product identifier.
+- `performance_type` (String) The performance type, such as WRITE_INTENSIVE.
+- `size` (Number) The size of each disk, in unit.
+- `type` (String) The disk type, such as SSD or NVME.
+- `unit` (String) The unit of size.
+
+
+<a id="nestedatt--internal_ports"></a>
+### Nested Schema for `internal_ports`
+
+Read-Only:
+
+- `name` (String) The name of the switch or PDU.
+- `port` (String) The port on the switch or PDU.
+
 
 <a id="nestedatt--location"></a>
 ### Nested Schema for `location`
@@ -81,6 +113,33 @@ Read-Only:
 - `site` (String) the location site
 - `suite` (String) the location suite
 - `unit` (String) the location unit
+
+
+<a id="nestedatt--power_ports"></a>
+### Nested Schema for `power_ports`
+
+Read-Only:
+
+- `name` (String) The name of the switch or PDU.
+- `port` (String) The port on the switch or PDU.
+
+
+<a id="nestedatt--public_ports"></a>
+### Nested Schema for `public_ports`
+
+Read-Only:
+
+- `name` (String) The name of the switch or PDU.
+- `port` (String) The port on the switch or PDU.
+
+
+<a id="nestedatt--remote_ports"></a>
+### Nested Schema for `remote_ports`
+
+Read-Only:
+
+- `name` (String) The name of the switch or PDU.
+- `port` (String) The port on the switch or PDU.
 
 ## Import
 
