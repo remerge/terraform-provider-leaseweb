@@ -32,44 +32,43 @@ type serverResource struct {
 }
 
 type serverResourceModel struct {
-	ID                           types.String `tfsdk:"id"`
-	Reference                    types.String `tfsdk:"reference"`
-	ReverseLookup                types.String `tfsdk:"reverse_lookup"`
-	DHCPLease                    types.String `tfsdk:"dhcp_lease"`
-	PoweredOn                    types.Bool   `tfsdk:"powered_on"`
-	PublicNetworkInterfaceOpened types.Bool   `tfsdk:"public_network_interface_opened"`
-	PublicIPNullRouted           types.Bool   `tfsdk:"public_ip_null_routed"`
-	PublicIP                     types.String `tfsdk:"public_ip"`
-	RemoteIP                     types.String `tfsdk:"remote_ip"`
-	RemoteManagementIP           types.String `tfsdk:"remote_management_ip"`
-	Location                     types.Object `tfsdk:"location"`
-	InternalMAC                  types.String `tfsdk:"internal_mac"`
-
-	LocationRack                       types.String `tfsdk:"location_rack"`
-	LocationSite                       types.String `tfsdk:"location_site"`
-	LocationSuite                      types.String `tfsdk:"location_suite"`
-	LocationUnit                       types.String `tfsdk:"location_unit"`
+	ID                                 types.String `tfsdk:"id"`
 	AssetID                            types.String `tfsdk:"asset_id"`
-	SerialNumber                       types.String `tfsdk:"serial_number"`
 	ContractID                         types.String `tfsdk:"contract_id"`
-	RackID                             types.String `tfsdk:"rack_id"`
-	RackCapacity                       types.String `tfsdk:"rack_capacity"`
-	RackType                           types.String `tfsdk:"rack_type"`
+	CPUQuantity                        types.Int32  `tfsdk:"cpu_quantity"`
+	CPUType                            types.String `tfsdk:"cpu_type"`
+	InternalGateway                    types.String `tfsdk:"internal_gateway"`
+	InternalIP                         types.String `tfsdk:"internal_ip"`
+	InternalMAC                        types.String `tfsdk:"internal_mac"`
 	IsAutomationFeatureAvailable       types.Bool   `tfsdk:"is_automation_feature_available"`
 	IsIPMIRebootFeatureAvailable       types.Bool   `tfsdk:"is_ipmi_reboot_feature_available"`
 	IsPowerCycleFeatureAvailable       types.Bool   `tfsdk:"is_power_cycle_feature_available"`
 	IsPrivateNetworkFeatureAvailable   types.Bool   `tfsdk:"is_private_network_feature_available"`
 	IsRemoteManagementFeatureAvailable types.Bool   `tfsdk:"is_remote_management_feature_available"`
-	PublicMAC                          types.String `tfsdk:"public_mac"`
+	LocationRack                       types.String `tfsdk:"location_rack"`
+	LocationSite                       types.String `tfsdk:"location_site"`
+	LocationSuite                      types.String `tfsdk:"location_suite"`
+	LocationUnit                       types.String `tfsdk:"location_unit"`
 	PublicGateway                      types.String `tfsdk:"public_gateway"`
-	InternalIP                         types.String `tfsdk:"internal_ip"`
-	InternalGateway                    types.String `tfsdk:"internal_gateway"`
-	RemoteMAC                          types.String `tfsdk:"remote_mac"`
-	RemoteGateway                      types.String `tfsdk:"remote_gateway"`
+	PublicIP                           types.String `tfsdk:"public_ip"`
+	PublicMAC                          types.String `tfsdk:"public_mac"`
+	RackCapacity                       types.String `tfsdk:"rack_capacity"`
+	RackID                             types.String `tfsdk:"rack_id"`
+	RackType                           types.String `tfsdk:"rack_type"`
 	RAMSize                            types.Int32  `tfsdk:"ram_size"`
 	RAMUnit                            types.String `tfsdk:"ram_unit"`
-	CPUQuantity                        types.Int32  `tfsdk:"cpu_quantity"`
-	CPUType                            types.String `tfsdk:"cpu_type"`
+	RemoteGateway                      types.String `tfsdk:"remote_gateway"`
+	RemoteIP                           types.String `tfsdk:"remote_ip"`
+	RemoteMAC                          types.String `tfsdk:"remote_mac"`
+	SerialNumber                       types.String `tfsdk:"serial_number"`
+	Reference                          types.String `tfsdk:"reference"`
+	ReverseLookup                      types.String `tfsdk:"reverse_lookup"`
+	DHCPLease                          types.String `tfsdk:"dhcp_lease"`
+	PoweredOn                          types.Bool   `tfsdk:"powered_on"`
+	PublicNetworkInterfaceOpened       types.Bool   `tfsdk:"public_network_interface_opened"`
+	PublicIPNullRouted                 types.Bool   `tfsdk:"public_ip_null_routed"`
+	RemoteManagementIP                 types.String `tfsdk:"remote_management_ip"`
+	Location                           types.Object `tfsdk:"location"`
 }
 
 // locationResourceModel is the deprecated location object, superseded by
@@ -113,131 +112,9 @@ func (s *serverResource) Schema(
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"reference": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "Reference of server.",
-				Validators: []validator.String{
-					stringvalidator.LengthAtMost(100),
-				},
-			},
-			"reverse_lookup": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "The reverse lookup associated with the dedicated server public IP.",
-			},
-			"dhcp_lease": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "The URL of PXE boot the dedicated server is booting from.",
-			},
-			"powered_on": schema.BoolAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "Whether the dedicated server is powered on or not.",
-			},
-			"public_network_interface_opened": schema.BoolAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "Whether the public network interface of the dedicated server is opened or not.",
-			},
-			"public_ip_null_routed": schema.BoolAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "Whether the public IP of the dedicated server is null routed or not.",
-			},
-			"public_ip": schema.StringAttribute{
-				Computed:    true,
-				Description: "Public ip address as the API returns it, including the prefix length.",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
-			"remote_ip": schema.StringAttribute{
-				Computed:    true,
-				Description: "Remote ip address as the API returns it, including the prefix length.",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
-			"internal_mac": schema.StringAttribute{
-				Computed:    true,
-				Description: "Internal mac address.",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
-			"remote_management_ip": schema.StringAttribute{
-				Computed:           true,
-				Description:        "The remote management IP of the dedicated server, without prefix length.",
-				DeprecationMessage: "Use remote_ip instead. remote_management_ip will be removed in a future release.",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
-			"location": schema.SingleNestedAttribute{
-				Computed:           true,
-				DeprecationMessage: "Use location_rack, location_site, location_suite and location_unit instead. location will be removed in a future release.",
-				Attributes: map[string]schema.Attribute{
-					"rack": schema.StringAttribute{
-						Computed:    true,
-						Description: "the location rack",
-					},
-					"site": schema.StringAttribute{
-						Computed:    true,
-						Description: "the location site",
-					},
-					"suite": schema.StringAttribute{
-						Computed:    true,
-						Description: "the location suite",
-					},
-					"unit": schema.StringAttribute{
-						Computed:    true,
-						Description: "the location unit",
-					},
-				},
-				PlanModifiers: []planmodifier.Object{
-					objectplanmodifier.UseStateForUnknown(),
-				},
-			},
-			"location_rack": schema.StringAttribute{
-				Computed:    true,
-				Description: "The rack of the location.",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
-			"location_site": schema.StringAttribute{
-				Computed:    true,
-				Description: "The site of the location.",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
-			"location_suite": schema.StringAttribute{
-				Computed:    true,
-				Description: "The suite of the location.",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
-			"location_unit": schema.StringAttribute{
-				Computed:    true,
-				Description: "The unit of the location.",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
 			"asset_id": schema.StringAttribute{
 				Computed:    true,
 				Description: "The Asset ID of the server.",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
-			},
-			"serial_number": schema.StringAttribute{
-				Computed:    true,
-				Description: "Serial number of server.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
@@ -249,23 +126,37 @@ func (s *serverResource) Schema(
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"rack_id": schema.StringAttribute{
+			"cpu_quantity": schema.Int32Attribute{
 				Computed:    true,
-				Description: "The ID of the rack.",
+				Description: "The quantity of the cpu.",
+				PlanModifiers: []planmodifier.Int32{
+					int32planmodifier.UseStateForUnknown(),
+				},
+			},
+			"cpu_type": schema.StringAttribute{
+				Computed:    true,
+				Description: "The type of the cpu.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"rack_capacity": schema.StringAttribute{
+			"internal_gateway": schema.StringAttribute{
 				Computed:    true,
-				Description: "The capacity of the rack.",
+				Description: "Internal gateway.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"rack_type": schema.StringAttribute{
+			"internal_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "The type of the rack.",
+				Description: "Internal ip address as the API returns it, including the prefix length.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"internal_mac": schema.StringAttribute{
+				Computed:    true,
+				Description: "Internal mac address.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
@@ -305,9 +196,30 @@ func (s *serverResource) Schema(
 					boolplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"public_mac": schema.StringAttribute{
+			"location_rack": schema.StringAttribute{
 				Computed:    true,
-				Description: "Public mac address.",
+				Description: "The rack of the location.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"location_site": schema.StringAttribute{
+				Computed:    true,
+				Description: "The site of the location.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"location_suite": schema.StringAttribute{
+				Computed:    true,
+				Description: "The suite of the location.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"location_unit": schema.StringAttribute{
+				Computed:    true,
+				Description: "The unit of the location.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
@@ -319,30 +231,37 @@ func (s *serverResource) Schema(
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"internal_ip": schema.StringAttribute{
+			"public_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "Internal ip address as the API returns it, including the prefix length.",
+				Description: "Public ip address as the API returns it, including the prefix length.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"internal_gateway": schema.StringAttribute{
+			"public_mac": schema.StringAttribute{
 				Computed:    true,
-				Description: "Internal gateway.",
+				Description: "Public mac address.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"remote_mac": schema.StringAttribute{
+			"rack_capacity": schema.StringAttribute{
 				Computed:    true,
-				Description: "Remote mac address.",
+				Description: "The capacity of the rack.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"remote_gateway": schema.StringAttribute{
+			"rack_id": schema.StringAttribute{
 				Computed:    true,
-				Description: "Remote gateway.",
+				Description: "The ID of the rack.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"rack_type": schema.StringAttribute{
+				Computed:    true,
+				Description: "The type of the rack.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
@@ -361,18 +280,98 @@ func (s *serverResource) Schema(
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"cpu_quantity": schema.Int32Attribute{
+			"remote_gateway": schema.StringAttribute{
 				Computed:    true,
-				Description: "The quantity of the cpu.",
-				PlanModifiers: []planmodifier.Int32{
-					int32planmodifier.UseStateForUnknown(),
-				},
-			},
-			"cpu_type": schema.StringAttribute{
-				Computed:    true,
-				Description: "The type of the cpu.",
+				Description: "Remote gateway.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"remote_ip": schema.StringAttribute{
+				Computed:    true,
+				Description: "Remote ip address as the API returns it, including the prefix length.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"remote_mac": schema.StringAttribute{
+				Computed:    true,
+				Description: "Remote mac address.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"serial_number": schema.StringAttribute{
+				Computed:    true,
+				Description: "Serial number of server.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"reference": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "Reference of server.",
+				Validators: []validator.String{
+					stringvalidator.LengthAtMost(100),
+				},
+			},
+			"reverse_lookup": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "The reverse lookup associated with the dedicated server public IP.",
+			},
+			"dhcp_lease": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "The URL of PXE boot the dedicated server is booting from.",
+			},
+			"powered_on": schema.BoolAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "Whether the dedicated server is powered on or not.",
+			},
+			"public_network_interface_opened": schema.BoolAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "Whether the public network interface of the dedicated server is opened or not.",
+			},
+			"public_ip_null_routed": schema.BoolAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "Whether the public IP of the dedicated server is null routed or not.",
+			},
+			"remote_management_ip": schema.StringAttribute{
+				Computed:           true,
+				Description:        "The remote management IP of the dedicated server, without prefix length.",
+				DeprecationMessage: "Use remote_ip instead. remote_management_ip will be removed in a future release.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"location": schema.SingleNestedAttribute{
+				Computed:           true,
+				DeprecationMessage: "Use location_rack, location_site, location_suite and location_unit instead. location will be removed in a future release.",
+				Attributes: map[string]schema.Attribute{
+					"rack": schema.StringAttribute{
+						Computed:    true,
+						Description: "the location rack",
+					},
+					"site": schema.StringAttribute{
+						Computed:    true,
+						Description: "the location site",
+					},
+					"suite": schema.StringAttribute{
+						Computed:    true,
+						Description: "the location suite",
+					},
+					"unit": schema.StringAttribute{
+						Computed:    true,
+						Description: "the location unit",
+					},
+				},
+				PlanModifiers: []planmodifier.Object{
+					objectplanmodifier.UseStateForUnknown(),
 				},
 			},
 		},
@@ -496,44 +495,43 @@ func (s *serverResource) Read(
 		resp.State.Set(
 			ctx,
 			serverResourceModel{
-				ID:                           types.StringValue(server.GetId()),
-				Reference:                    types.StringValue(reference),
-				ReverseLookup:                types.StringValue(reverseLookup),
-				DHCPLease:                    types.StringValue(dhcpLease),
-				PoweredOn:                    types.BoolValue(poweredOn),
-				PublicNetworkInterfaceOpened: types.BoolValue(publicNetworkOpened),
-				PublicIPNullRouted:           types.BoolValue(publicIPNullRouted),
-				PublicIP:                     details.PublicIP,
-				RemoteIP:                     details.RemoteIP,
-				RemoteManagementIP:           types.StringValue(ipAddress(details.RemoteIP.ValueString())),
-				Location:                     location,
-				InternalMAC:                  details.InternalMAC,
-
-				LocationRack:                       details.LocationRack,
-				LocationSite:                       details.LocationSite,
-				LocationSuite:                      details.LocationSuite,
-				LocationUnit:                       details.LocationUnit,
+				ID:                                 types.StringValue(server.GetId()),
 				AssetID:                            details.AssetID,
-				SerialNumber:                       details.SerialNumber,
 				ContractID:                         details.ContractID,
-				RackID:                             details.RackID,
-				RackCapacity:                       details.RackCapacity,
-				RackType:                           details.RackType,
+				CPUQuantity:                        details.CPUQuantity,
+				CPUType:                            details.CPUType,
+				InternalGateway:                    details.InternalGateway,
+				InternalIP:                         details.InternalIP,
+				InternalMAC:                        details.InternalMAC,
 				IsAutomationFeatureAvailable:       details.IsAutomationFeatureAvailable,
 				IsIPMIRebootFeatureAvailable:       details.IsIPMIRebootFeatureAvailable,
 				IsPowerCycleFeatureAvailable:       details.IsPowerCycleFeatureAvailable,
 				IsPrivateNetworkFeatureAvailable:   details.IsPrivateNetworkFeatureAvailable,
 				IsRemoteManagementFeatureAvailable: details.IsRemoteManagementFeatureAvailable,
-				PublicMAC:                          details.PublicMAC,
+				LocationRack:                       details.LocationRack,
+				LocationSite:                       details.LocationSite,
+				LocationSuite:                      details.LocationSuite,
+				LocationUnit:                       details.LocationUnit,
 				PublicGateway:                      details.PublicGateway,
-				InternalIP:                         details.InternalIP,
-				InternalGateway:                    details.InternalGateway,
-				RemoteMAC:                          details.RemoteMAC,
-				RemoteGateway:                      details.RemoteGateway,
+				PublicIP:                           details.PublicIP,
+				PublicMAC:                          details.PublicMAC,
+				RackCapacity:                       details.RackCapacity,
+				RackID:                             details.RackID,
+				RackType:                           details.RackType,
 				RAMSize:                            details.RAMSize,
 				RAMUnit:                            details.RAMUnit,
-				CPUQuantity:                        details.CPUQuantity,
-				CPUType:                            details.CPUType,
+				RemoteGateway:                      details.RemoteGateway,
+				RemoteIP:                           details.RemoteIP,
+				RemoteMAC:                          details.RemoteMAC,
+				SerialNumber:                       details.SerialNumber,
+				Reference:                          types.StringValue(reference),
+				ReverseLookup:                      types.StringValue(reverseLookup),
+				DHCPLease:                          types.StringValue(dhcpLease),
+				PoweredOn:                          types.BoolValue(poweredOn),
+				PublicNetworkInterfaceOpened:       types.BoolValue(publicNetworkOpened),
+				PublicIPNullRouted:                 types.BoolValue(publicIPNullRouted),
+				RemoteManagementIP:                 types.StringValue(ipAddress(details.RemoteIP.ValueString())),
+				Location:                           location,
 			},
 		)...,
 	)
