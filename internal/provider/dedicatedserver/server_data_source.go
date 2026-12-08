@@ -38,12 +38,14 @@ type serverDataSourceModel struct {
 	LocationUnit                       types.String `tfsdk:"location_unit"`
 	PublicGateway                      types.String `tfsdk:"public_gateway"`
 	PublicIP                           types.String `tfsdk:"public_ip"`
+	PublicIPNullRouted                 types.Bool   `tfsdk:"public_ip_null_routed"`
 	PublicMAC                          types.String `tfsdk:"public_mac"`
 	RackCapacity                       types.String `tfsdk:"rack_capacity"`
 	RackID                             types.String `tfsdk:"rack_id"`
 	RackType                           types.String `tfsdk:"rack_type"`
 	RAMSize                            types.Int32  `tfsdk:"ram_size"`
 	RAMUnit                            types.String `tfsdk:"ram_unit"`
+	Reference                          types.String `tfsdk:"reference"`
 	RemoteGateway                      types.String `tfsdk:"remote_gateway"`
 	RemoteIP                           types.String `tfsdk:"remote_ip"`
 	RemoteMAC                          types.String `tfsdk:"remote_mac"`
@@ -65,117 +67,43 @@ func (s *serverDataSource) Read(
 		return
 	}
 
-	var contractID *string
-	if contract, ok := result.GetContractOk(); ok {
-		contractID, _ = contract.GetIdOk()
-	}
-
-	var rackID, rackCapacity, rackType *string
-	if rack, ok := result.GetRackOk(); ok {
-		rackID, _ = rack.GetIdOk()
-		rackCapacity, _ = rack.GetCapacityOk()
-
-		if rt, ok := rack.GetTypeOk(); ok && rt != nil {
-			rtStr := string(*rt)
-			rackType = &rtStr
-		}
-	}
-
-	var automation, ipmiReboot, powerCycle, privateNetwork, remoteManagement *bool
-	if featureAvailability, ok := result.GetFeatureAvailabilityOk(); ok {
-		automation, _ = featureAvailability.GetAutomationOk()
-		ipmiReboot, _ = featureAvailability.GetIpmiRebootOk()
-		powerCycle, _ = featureAvailability.GetPowerCycleOk()
-		privateNetwork, _ = featureAvailability.GetPrivateNetworkOk()
-		remoteManagement, _ = featureAvailability.GetRemoteManagementOk()
-	}
-
-	var locationRack, locationSite, locationSuite, locationUnit *string
-	if location, ok := result.GetLocationOk(); ok {
-		locationRack, _ = location.GetRackOk()
-		locationSite, _ = location.GetSiteOk()
-		locationSuite, _ = location.GetSuiteOk()
-		locationUnit, _ = location.GetUnitOk()
-	}
-
-	var publicMAC, publicIP, publicGateway *string
-	if networkInterfaces, ok := result.GetNetworkInterfacesOk(); ok {
-		if publicNetworkInterface, ok := networkInterfaces.GetPublicOk(); ok {
-			publicMAC, _ = publicNetworkInterface.GetMacOk()
-			publicIP, _ = publicNetworkInterface.GetIpOk()
-			publicGateway, _ = publicNetworkInterface.GetGatewayOk()
-		}
-	}
-
-	var internalMAC, internalIP, internalGateway *string
-	if networkInterfaces, ok := result.GetNetworkInterfacesOk(); ok {
-		if internalNetworkInterface, ok := networkInterfaces.GetInternalOk(); ok {
-			internalMAC, _ = internalNetworkInterface.GetMacOk()
-			internalIP, _ = internalNetworkInterface.GetIpOk()
-			internalGateway, _ = internalNetworkInterface.GetGatewayOk()
-		}
-	}
-
-	var remoteMAC, remoteIP, remoteGateway *string
-	if networkInterfaces, ok := result.GetNetworkInterfacesOk(); ok {
-		if remoteNetworkInterface, ok := networkInterfaces.GetRemoteManagementOk(); ok {
-			remoteMAC, _ = remoteNetworkInterface.GetMacOk()
-			remoteIP, _ = remoteNetworkInterface.GetIpOk()
-			remoteGateway, _ = remoteNetworkInterface.GetGatewayOk()
-		}
-	}
-
-	var ramSize *int32
-	var ramUnit *string
-	if specs, ok := result.GetSpecsOk(); ok {
-		if ram, ok := specs.GetRamOk(); ok {
-			ramSize, _ = ram.GetSizeOk()
-			ramUnit, _ = ram.GetUnitOk()
-		}
-	}
-
-	var cpuQuantity *int32
-	var cpuType *string
-	if specs, ok := result.GetSpecsOk(); ok {
-		if cpu, ok := specs.GetCpuOk(); ok {
-			cpuQuantity, _ = cpu.GetQuantityOk()
-			cpuType, _ = cpu.GetTypeOk()
-		}
-	}
+	details := newServerDetails(result)
 
 	resp.Diagnostics.Append(
 		resp.State.Set(
 			ctx,
 			serverDataSourceModel{
 				ID:                                 types.StringValue(result.GetId()),
-				AssetID:                            types.StringValue(result.GetAssetId()),
-				ContractID:                         types.StringPointerValue(contractID),
-				CPUQuantity:                        types.Int32PointerValue(cpuQuantity),
-				CPUType:                            types.StringPointerValue(cpuType),
-				InternalGateway:                    types.StringPointerValue(internalGateway),
-				InternalIP:                         types.StringPointerValue(internalIP),
-				InternalMAC:                        types.StringPointerValue(internalMAC),
-				SerialNumber:                       types.StringValue(result.GetSerialNumber()),
-				IsAutomationFeatureAvailable:       types.BoolPointerValue(automation),
-				IsIPMIRebootFeatureAvailable:       types.BoolPointerValue(ipmiReboot),
-				IsPowerCycleFeatureAvailable:       types.BoolPointerValue(powerCycle),
-				IsPrivateNetworkFeatureAvailable:   types.BoolPointerValue(privateNetwork),
-				IsRemoteManagementFeatureAvailable: types.BoolPointerValue(remoteManagement),
-				LocationRack:                       types.StringPointerValue(locationRack),
-				LocationSite:                       types.StringPointerValue(locationSite),
-				LocationSuite:                      types.StringPointerValue(locationSuite),
-				LocationUnit:                       types.StringPointerValue(locationUnit),
-				PublicGateway:                      types.StringPointerValue(publicGateway),
-				PublicIP:                           types.StringPointerValue(publicIP),
-				PublicMAC:                          types.StringPointerValue(publicMAC),
-				RackCapacity:                       types.StringPointerValue(rackCapacity),
-				RackID:                             types.StringPointerValue(rackID),
-				RackType:                           types.StringPointerValue(rackType),
-				RAMSize:                            types.Int32PointerValue(ramSize),
-				RAMUnit:                            types.StringPointerValue(ramUnit),
-				RemoteGateway:                      types.StringPointerValue(remoteGateway),
-				RemoteIP:                           types.StringPointerValue(remoteIP),
-				RemoteMAC:                          types.StringPointerValue(remoteMAC),
+				AssetID:                            details.AssetID,
+				ContractID:                         details.ContractID,
+				CPUQuantity:                        details.CPUQuantity,
+				CPUType:                            details.CPUType,
+				InternalGateway:                    details.InternalGateway,
+				InternalIP:                         details.InternalIP,
+				InternalMAC:                        details.InternalMAC,
+				IsAutomationFeatureAvailable:       details.IsAutomationFeatureAvailable,
+				IsIPMIRebootFeatureAvailable:       details.IsIPMIRebootFeatureAvailable,
+				IsPowerCycleFeatureAvailable:       details.IsPowerCycleFeatureAvailable,
+				IsPrivateNetworkFeatureAvailable:   details.IsPrivateNetworkFeatureAvailable,
+				IsRemoteManagementFeatureAvailable: details.IsRemoteManagementFeatureAvailable,
+				LocationRack:                       details.LocationRack,
+				LocationSite:                       details.LocationSite,
+				LocationSuite:                      details.LocationSuite,
+				LocationUnit:                       details.LocationUnit,
+				PublicGateway:                      details.PublicGateway,
+				PublicIP:                           details.PublicIP,
+				PublicIPNullRouted:                 details.PublicIPNullRouted,
+				PublicMAC:                          details.PublicMAC,
+				RackCapacity:                       details.RackCapacity,
+				RackID:                             details.RackID,
+				RackType:                           details.RackType,
+				RAMSize:                            details.RAMSize,
+				RAMUnit:                            details.RAMUnit,
+				Reference:                          details.Reference,
+				RemoteGateway:                      details.RemoteGateway,
+				RemoteIP:                           details.RemoteIP,
+				RemoteMAC:                          details.RemoteMAC,
+				SerialNumber:                       details.SerialNumber,
 			},
 		)...,
 	)
@@ -196,25 +124,29 @@ func (s *serverDataSource) Schema(
 				Computed:    true,
 				Description: "The Asset ID of the server.",
 			},
-			"serial_number": schema.StringAttribute{
-				Computed:    true,
-				Description: "Serial number of server.",
-			},
 			"contract_id": schema.StringAttribute{
 				Computed:    true,
 				Description: "The unique identifier of the contract.",
 			},
-			"rack_id": schema.StringAttribute{
+			"cpu_quantity": schema.Int32Attribute{
 				Computed:    true,
-				Description: "The ID of the rack.",
+				Description: "The quantity of the cpu.",
 			},
-			"rack_capacity": schema.StringAttribute{
+			"cpu_type": schema.StringAttribute{
 				Computed:    true,
-				Description: "The capacity of the rack.",
+				Description: "The type of the cpu.",
 			},
-			"rack_type": schema.StringAttribute{
+			"internal_gateway": schema.StringAttribute{
 				Computed:    true,
-				Description: "The type of the rack.",
+				Description: "Internal gateway.",
+			},
+			"internal_ip": schema.StringAttribute{
+				Computed:    true,
+				Description: "Internal ip address as the API returns it, including the prefix length.",
+			},
+			"internal_mac": schema.StringAttribute{
+				Computed:    true,
+				Description: "Internal mac address.",
 			},
 			"is_automation_feature_available": schema.BoolAttribute{
 				Computed:    true,
@@ -237,7 +169,8 @@ func (s *serverDataSource) Schema(
 				Description: "To check if remote management feature is available for the server.",
 			},
 			"location_rack": schema.StringAttribute{
-				Computed: true,
+				Computed:    true,
+				Description: "The rack of the location.",
 			},
 			"location_site": schema.StringAttribute{
 				Computed:    true,
@@ -251,41 +184,33 @@ func (s *serverDataSource) Schema(
 				Computed:    true,
 				Description: "The unit of the location.",
 			},
-			"public_mac": schema.StringAttribute{
-				Computed:    true,
-				Description: "Public mac address.",
-			},
-			"public_ip": schema.StringAttribute{
-				Computed:    true,
-				Description: "Public ip address.",
-			},
 			"public_gateway": schema.StringAttribute{
 				Computed:    true,
 				Description: "Public gateway.",
 			},
-			"internal_mac": schema.StringAttribute{
+			"public_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "Internal mac address.",
+				Description: "Public ip address as the API returns it, including the prefix length.",
 			},
-			"internal_ip": schema.StringAttribute{
+			"public_ip_null_routed": schema.BoolAttribute{
 				Computed:    true,
-				Description: "Internal ip address.",
+				Description: "Whether the public IP of the dedicated server is null routed or not.",
 			},
-			"internal_gateway": schema.StringAttribute{
+			"public_mac": schema.StringAttribute{
 				Computed:    true,
-				Description: "Internal gateway.",
+				Description: "Public mac address.",
 			},
-			"remote_mac": schema.StringAttribute{
+			"rack_capacity": schema.StringAttribute{
 				Computed:    true,
-				Description: "Remote mac address.",
+				Description: "The capacity of the rack.",
 			},
-			"remote_ip": schema.StringAttribute{
+			"rack_id": schema.StringAttribute{
 				Computed:    true,
-				Description: "Remote ip address.",
+				Description: "The ID of the rack.",
 			},
-			"remote_gateway": schema.StringAttribute{
+			"rack_type": schema.StringAttribute{
 				Computed:    true,
-				Description: "Remote gateway.",
+				Description: "The type of the rack.",
 			},
 			"ram_size": schema.Int32Attribute{
 				Computed:    true,
@@ -295,13 +220,25 @@ func (s *serverDataSource) Schema(
 				Computed:    true,
 				Description: "The unit of the ram.",
 			},
-			"cpu_quantity": schema.Int32Attribute{
+			"reference": schema.StringAttribute{
 				Computed:    true,
-				Description: "The quantity of the cpu.",
+				Description: "Reference of server.",
 			},
-			"cpu_type": schema.StringAttribute{
+			"remote_gateway": schema.StringAttribute{
 				Computed:    true,
-				Description: "The type of the cpu.",
+				Description: "Remote gateway.",
+			},
+			"remote_ip": schema.StringAttribute{
+				Computed:    true,
+				Description: "Remote ip address as the API returns it, including the prefix length.",
+			},
+			"remote_mac": schema.StringAttribute{
+				Computed:    true,
+				Description: "Remote mac address.",
+			},
+			"serial_number": schema.StringAttribute{
+				Computed:    true,
+				Description: "Serial number of server.",
 			},
 		},
 	}
