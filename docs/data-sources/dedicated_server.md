@@ -33,7 +33,7 @@ data "leaseweb_dedicated_server" "srv" {
 - `cpu_quantity` (Number) The quantity of the cpu.
 - `cpu_type` (String) The type of the cpu.
 - `internal_gateway` (String) Internal gateway.
-- `internal_ip` (String) Internal ip address, without the prefix length.
+- `internal_ip` (String) Internal ip address as the API returns it, including the prefix length.
 - `internal_mac` (String) Internal mac address.
 - `is_automation_feature_available` (Boolean) To check if automation feature is available for the server.
 - `is_ipmi_reboot_feature_available` (Boolean) To check if ipmi_reboot feature is available for the server.
@@ -45,7 +45,7 @@ data "leaseweb_dedicated_server" "srv" {
 - `location_suite` (String) The suite of the location.
 - `location_unit` (String) The unit of the location.
 - `public_gateway` (String) Public gateway.
-- `public_ip` (String) Public ip address, without the prefix length.
+- `public_ip` (String) Public ip address as the API returns it, including the prefix length.
 - `public_mac` (String) Public mac address.
 - `rack_capacity` (String) The capacity of the rack.
 - `rack_id` (String) The ID of the rack.
@@ -53,6 +53,6 @@ data "leaseweb_dedicated_server" "srv" {
 - `ram_size` (Number) The size of the ram.
 - `ram_unit` (String) The unit of the ram.
 - `remote_gateway` (String) Remote gateway.
-- `remote_ip` (String) Remote ip address, without the prefix length.
+- `remote_ip` (String) Remote ip address as the API returns it, including the prefix length.
 - `remote_mac` (String) Remote mac address.
 - `serial_number` (String) Serial number of server.

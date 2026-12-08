@@ -115,7 +115,7 @@ func newServerDetails(server *dedicatedserver.Server) serverDetails {
 		CPUQuantity:                        types.Int32PointerValue(cpuQuantity),
 		CPUType:                            types.StringPointerValue(cpuType),
 		InternalGateway:                    types.StringPointerValue(internalGateway),
-		InternalIP:                         types.StringPointerValue(bareIP(internalIP)),
+		InternalIP:                         types.StringPointerValue(internalIP),
 		InternalMAC:                        types.StringPointerValue(internalMAC),
 		IsAutomationFeatureAvailable:       types.BoolPointerValue(automation),
 		IsIPMIRebootFeatureAvailable:       types.BoolPointerValue(ipmiReboot),
@@ -127,7 +127,7 @@ func newServerDetails(server *dedicatedserver.Server) serverDetails {
 		LocationSuite:                      types.StringPointerValue(locationSuite),
 		LocationUnit:                       types.StringPointerValue(locationUnit),
 		PublicGateway:                      types.StringPointerValue(publicGateway),
-		PublicIP:                           types.StringPointerValue(bareIP(publicIP)),
+		PublicIP:                           types.StringPointerValue(publicIP),
 		PublicMAC:                          types.StringPointerValue(publicMAC),
 		RackCapacity:                       types.StringPointerValue(rackCapacity),
 		RackID:                             types.StringPointerValue(rackID),
@@ -135,23 +135,20 @@ func newServerDetails(server *dedicatedserver.Server) serverDetails {
 		RAMSize:                            types.Int32PointerValue(ramSize),
 		RAMUnit:                            types.StringPointerValue(ramUnit),
 		RemoteGateway:                      types.StringPointerValue(remoteGateway),
-		RemoteIP:                           types.StringPointerValue(bareIP(remoteIP)),
+		RemoteIP:                           types.StringPointerValue(remoteIP),
 		RemoteMAC:                          types.StringPointerValue(remoteMAC),
 		SerialNumber:                       types.StringValue(server.GetSerialNumber()),
 	}
 }
 
-// bareIP drops the prefix length the API appends to interface addresses
-// ("95.211.20.42/26" becomes "95.211.20.42"). A value that is not an IP
-// address is returned unchanged.
-func bareIP(value *string) *string {
-	if value == nil {
-		return nil
-	}
-	ip := net.ParseIP(strings.SplitN(*value, "/", 2)[0])
+// ipAddress returns the address part of an interface IP the API returns
+// with a prefix length ("95.211.20.42/26" becomes "95.211.20.42"), for API
+// endpoints that take the bare address. A value that is not an IP address
+// is returned unchanged.
+func ipAddress(value string) string {
+	ip := net.ParseIP(strings.SplitN(value, "/", 2)[0])
 	if ip == nil {
 		return value
 	}
-	bare := ip.String()
-	return &bare
+	return ip.String()
 }

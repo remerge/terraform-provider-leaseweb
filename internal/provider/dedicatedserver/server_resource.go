@@ -148,14 +148,14 @@ func (s *serverResource) Schema(
 			},
 			"public_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "Public ip address, without the prefix length.",
+				Description: "Public ip address as the API returns it, including the prefix length.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"remote_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "Remote ip address, without the prefix length.",
+				Description: "Remote ip address as the API returns it, including the prefix length.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
@@ -169,7 +169,7 @@ func (s *serverResource) Schema(
 			},
 			"remote_management_ip": schema.StringAttribute{
 				Computed:           true,
-				Description:        "The remote management IP of the dedicated server.",
+				Description:        "The remote management IP of the dedicated server, without prefix length.",
 				DeprecationMessage: "Use remote_ip instead. remote_management_ip will be removed in a future release.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
@@ -321,7 +321,7 @@ func (s *serverResource) Schema(
 			},
 			"internal_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "Internal ip address, without the prefix length.",
+				Description: "Internal ip address as the API returns it, including the prefix length.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
@@ -417,7 +417,7 @@ func (s *serverResource) Read(
 	}
 
 	details := newServerDetails(server)
-	publicIP := details.PublicIP.ValueString()
+	publicIP := ipAddress(details.PublicIP.ValueString())
 
 	// Getting server power info
 	getServerPowerStatusResult, httpResponse, err := s.DedicatedserverAPI.GetPowerStatus(
@@ -505,7 +505,7 @@ func (s *serverResource) Read(
 				PublicIPNullRouted:           types.BoolValue(publicIPNullRouted),
 				PublicIP:                     details.PublicIP,
 				RemoteIP:                     details.RemoteIP,
-				RemoteManagementIP:           types.StringValue(details.RemoteIP.ValueString()),
+				RemoteManagementIP:           types.StringValue(ipAddress(details.RemoteIP.ValueString())),
 				Location:                     location,
 				InternalMAC:                  details.InternalMAC,
 
@@ -611,7 +611,7 @@ func (s *serverResource) Update(
 		_, response, err := s.DedicatedserverAPI.UpdateIpProfile(
 			ctx,
 			state.ID.ValueString(),
-			state.PublicIP.ValueString(),
+			ipAddress(state.PublicIP.ValueString()),
 		).UpdateIpProfileOpts(*opts).Execute()
 		if err != nil {
 			utils.SdkError(ctx, &resp.Diagnostics, err, response)
@@ -626,7 +626,7 @@ func (s *serverResource) Update(
 			_, response, err := s.DedicatedserverAPI.NullIpRoute(
 				ctx,
 				state.ID.ValueString(),
-				state.PublicIP.ValueString(),
+				ipAddress(state.PublicIP.ValueString()),
 			).Execute()
 			if err != nil {
 				utils.SdkError(ctx, &resp.Diagnostics, err, response)
@@ -636,7 +636,7 @@ func (s *serverResource) Update(
 			_, response, err := s.DedicatedserverAPI.RemoveNullIpRoute(
 				ctx,
 				state.ID.ValueString(),
-				state.PublicIP.ValueString(),
+				ipAddress(state.PublicIP.ValueString()),
 			).Execute()
 			if err != nil {
 				utils.SdkError(ctx, &resp.Diagnostics, err, response)

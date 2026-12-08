@@ -22,22 +22,20 @@ func TestServerDetailsIPAddresses(t *testing.T) {
 
 	details := newServerDetails(&server)
 
-	assert.Equal(t, types.StringValue("95.211.20.42"), details.PublicIP)
-	assert.Equal(t, types.StringValue("10.18.188.22"), details.RemoteIP)
+	assert.Equal(t, types.StringValue("95.211.20.42/26"), details.PublicIP, "kept as the API returns it")
+	assert.Equal(t, types.StringValue("10.18.188.22/26"), details.RemoteIP, "kept as the API returns it")
 	assert.True(t, details.InternalIP.IsNull())
 	assert.True(t, details.InternalMAC.IsNull())
 }
 
-func TestBareIP(t *testing.T) {
+func TestIPAddress(t *testing.T) {
 	for in, want := range map[string]string{
 		"95.211.20.42/26":   "95.211.20.42",
 		"95.211.20.42":      "95.211.20.42",
 		"2001:db8::1/64":    "2001:db8::1",
 		"not an ip address": "not an ip address",
+		"":                  "",
 	} {
-		got := bareIP(&in)
-		require.NotNil(t, got)
-		assert.Equal(t, want, *got, in)
+		assert.Equal(t, want, ipAddress(in), in)
 	}
-	assert.Nil(t, bareIP(nil))
 }

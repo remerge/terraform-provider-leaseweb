@@ -182,7 +182,7 @@ func (s *serverDataSource) Schema(
 			},
 			"public_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "Public ip address, without the prefix length.",
+				Description: "Public ip address as the API returns it, including the prefix length.",
 			},
 			"public_gateway": schema.StringAttribute{
 				Computed:    true,
@@ -194,7 +194,7 @@ func (s *serverDataSource) Schema(
 			},
 			"internal_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "Internal ip address, without the prefix length.",
+				Description: "Internal ip address as the API returns it, including the prefix length.",
 			},
 			"internal_gateway": schema.StringAttribute{
 				Computed:    true,
@@ -206,7 +206,7 @@ func (s *serverDataSource) Schema(
 			},
 			"remote_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "Remote ip address, without the prefix length.",
+				Description: "Remote ip address as the API returns it, including the prefix length.",
 			},
 			"remote_gateway": schema.StringAttribute{
 				Computed:    true,
