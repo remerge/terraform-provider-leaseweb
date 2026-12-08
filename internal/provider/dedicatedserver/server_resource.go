@@ -11,6 +11,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -42,6 +44,28 @@ type serverResourceModel struct {
 	RemoteManagementIP           types.String `tfsdk:"remote_management_ip"`
 	InternalMAC                  types.String `tfsdk:"internal_mac"`
 	Location                     types.Object `tfsdk:"location"`
+
+	AssetID                            types.String `tfsdk:"asset_id"`
+	SerialNumber                       types.String `tfsdk:"serial_number"`
+	ContractID                         types.String `tfsdk:"contract_id"`
+	RackID                             types.String `tfsdk:"rack_id"`
+	RackCapacity                       types.String `tfsdk:"rack_capacity"`
+	RackType                           types.String `tfsdk:"rack_type"`
+	IsAutomationFeatureAvailable       types.Bool   `tfsdk:"is_automation_feature_available"`
+	IsIPMIRebootFeatureAvailable       types.Bool   `tfsdk:"is_ipmi_reboot_feature_available"`
+	IsPowerCycleFeatureAvailable       types.Bool   `tfsdk:"is_power_cycle_feature_available"`
+	IsPrivateNetworkFeatureAvailable   types.Bool   `tfsdk:"is_private_network_feature_available"`
+	IsRemoteManagementFeatureAvailable types.Bool   `tfsdk:"is_remote_management_feature_available"`
+	PublicMAC                          types.String `tfsdk:"public_mac"`
+	PublicGateway                      types.String `tfsdk:"public_gateway"`
+	InternalIP                         types.String `tfsdk:"internal_ip"`
+	InternalGateway                    types.String `tfsdk:"internal_gateway"`
+	RemoteMAC                          types.String `tfsdk:"remote_mac"`
+	RemoteGateway                      types.String `tfsdk:"remote_gateway"`
+	RAMSize                            types.Int32  `tfsdk:"ram_size"`
+	RAMUnit                            types.String `tfsdk:"ram_unit"`
+	CPUQuantity                        types.Int32  `tfsdk:"cpu_quantity"`
+	CPUType                            types.String `tfsdk:"cpu_type"`
 }
 
 type locationResourceModel struct {
@@ -151,6 +175,27 @@ func (s *serverResource) Schema(
 					objectplanmodifier.UseStateForUnknown(),
 				},
 			},
+			"asset_id":                               computedString("The Asset ID of the server."),
+			"serial_number":                          computedString("Serial number of server."),
+			"contract_id":                            computedString("The unique identifier of the contract."),
+			"rack_id":                                computedString("The ID of the rack."),
+			"rack_capacity":                          computedString("The capacity of the rack."),
+			"rack_type":                              computedString("The type of the rack."),
+			"is_automation_feature_available":        computedBool("To check if automation feature is available for the server."),
+			"is_ipmi_reboot_feature_available":       computedBool("To check if ipmi_reboot feature is available for the server."),
+			"is_power_cycle_feature_available":       computedBool("To check if power_cycle feature is available for the server."),
+			"is_private_network_feature_available":   computedBool("To check if private network feature is available for the server."),
+			"is_remote_management_feature_available": computedBool("To check if remote management feature is available for the server."),
+			"public_mac":                             computedString("Public mac address."),
+			"public_gateway":                         computedString("Public gateway."),
+			"internal_ip":                            computedString("Internal ip address."),
+			"internal_gateway":                       computedString("Internal gateway."),
+			"remote_mac":                             computedString("Remote mac address."),
+			"remote_gateway":                         computedString("Remote gateway."),
+			"ram_size":                               computedInt32("The size of the ram."),
+			"ram_unit":                               computedString("The unit of the ram."),
+			"cpu_quantity":                           computedInt32("The quantity of the cpu."),
+			"cpu_type":                               computedString("The type of the cpu."),
 		},
 	}
 
@@ -300,6 +345,8 @@ func (s *serverResource) Read(
 		reverseLookup = ip.GetReverseLookup()
 	}
 
+	details := newServerDetails(server)
+
 	resp.Diagnostics.Append(
 		resp.State.Set(
 			ctx,
@@ -315,9 +362,63 @@ func (s *serverResource) Read(
 				RemoteManagementIP:           types.StringValue(remoteManagementIP),
 				InternalMAC:                  types.StringValue(internalMAC),
 				Location:                     location,
+
+				AssetID:                            details.AssetID,
+				SerialNumber:                       details.SerialNumber,
+				ContractID:                         details.ContractID,
+				RackID:                             details.RackID,
+				RackCapacity:                       details.RackCapacity,
+				RackType:                           details.RackType,
+				IsAutomationFeatureAvailable:       details.IsAutomationFeatureAvailable,
+				IsIPMIRebootFeatureAvailable:       details.IsIPMIRebootFeatureAvailable,
+				IsPowerCycleFeatureAvailable:       details.IsPowerCycleFeatureAvailable,
+				IsPrivateNetworkFeatureAvailable:   details.IsPrivateNetworkFeatureAvailable,
+				IsRemoteManagementFeatureAvailable: details.IsRemoteManagementFeatureAvailable,
+				PublicMAC:                          details.PublicMAC,
+				PublicGateway:                      details.PublicGateway,
+				InternalIP:                         details.InternalIP,
+				InternalGateway:                    details.InternalGateway,
+				RemoteMAC:                          details.RemoteMAC,
+				RemoteGateway:                      details.RemoteGateway,
+				RAMSize:                            details.RAMSize,
+				RAMUnit:                            details.RAMUnit,
+				CPUQuantity:                        details.CPUQuantity,
+				CPUType:                            details.CPUType,
 			},
 		)...,
 	)
+}
+
+// computedString, computedBool and computedInt32 describe read-only attributes
+// that keep their state value in plans: only Read changes them.
+func computedString(description string) schema.StringAttribute {
+	return schema.StringAttribute{
+		Computed:    true,
+		Description: description,
+		PlanModifiers: []planmodifier.String{
+			stringplanmodifier.UseStateForUnknown(),
+		},
+	}
+}
+
+func computedBool(description string) schema.BoolAttribute {
+	return schema.BoolAttribute{
+		Computed:    true,
+		Description: description,
+		PlanModifiers: []planmodifier.Bool{
+			boolplanmodifier.UseStateForUnknown(),
+		},
+	}
+}
+
+func computedInt32(description string) schema.Int32Attribute {
+	return schema.Int32Attribute{
+		Computed:    true,
+		Description: description,
+		PlanModifiers: []planmodifier.Int32{
+			int32planmodifier.UseStateForUnknown(),
+		},
+	}
 }
 
 func (s *serverResource) ImportState(

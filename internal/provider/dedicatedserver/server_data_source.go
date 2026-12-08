@@ -65,117 +65,41 @@ func (s *serverDataSource) Read(
 		return
 	}
 
-	var contractID *string
-	if contract, ok := result.GetContractOk(); ok {
-		contractID, _ = contract.GetIdOk()
-	}
-
-	var rackID, rackCapacity, rackType *string
-	if rack, ok := result.GetRackOk(); ok {
-		rackID, _ = rack.GetIdOk()
-		rackCapacity, _ = rack.GetCapacityOk()
-
-		if rt, ok := rack.GetTypeOk(); ok && rt != nil {
-			rtStr := string(*rt)
-			rackType = &rtStr
-		}
-	}
-
-	var automation, ipmiReboot, powerCycle, privateNetwork, remoteManagement *bool
-	if featureAvailability, ok := result.GetFeatureAvailabilityOk(); ok {
-		automation, _ = featureAvailability.GetAutomationOk()
-		ipmiReboot, _ = featureAvailability.GetIpmiRebootOk()
-		powerCycle, _ = featureAvailability.GetPowerCycleOk()
-		privateNetwork, _ = featureAvailability.GetPrivateNetworkOk()
-		remoteManagement, _ = featureAvailability.GetRemoteManagementOk()
-	}
-
-	var locationRack, locationSite, locationSuite, locationUnit *string
-	if location, ok := result.GetLocationOk(); ok {
-		locationRack, _ = location.GetRackOk()
-		locationSite, _ = location.GetSiteOk()
-		locationSuite, _ = location.GetSuiteOk()
-		locationUnit, _ = location.GetUnitOk()
-	}
-
-	var publicMAC, publicIP, publicGateway *string
-	if networkInterfaces, ok := result.GetNetworkInterfacesOk(); ok {
-		if publicNetworkInterface, ok := networkInterfaces.GetPublicOk(); ok {
-			publicMAC, _ = publicNetworkInterface.GetMacOk()
-			publicIP, _ = publicNetworkInterface.GetIpOk()
-			publicGateway, _ = publicNetworkInterface.GetGatewayOk()
-		}
-	}
-
-	var internalMAC, internalIP, internalGateway *string
-	if networkInterfaces, ok := result.GetNetworkInterfacesOk(); ok {
-		if internalNetworkInterface, ok := networkInterfaces.GetInternalOk(); ok {
-			internalMAC, _ = internalNetworkInterface.GetMacOk()
-			internalIP, _ = internalNetworkInterface.GetIpOk()
-			internalGateway, _ = internalNetworkInterface.GetGatewayOk()
-		}
-	}
-
-	var remoteMAC, remoteIP, remoteGateway *string
-	if networkInterfaces, ok := result.GetNetworkInterfacesOk(); ok {
-		if remoteNetworkInterface, ok := networkInterfaces.GetRemoteManagementOk(); ok {
-			remoteMAC, _ = remoteNetworkInterface.GetMacOk()
-			remoteIP, _ = remoteNetworkInterface.GetIpOk()
-			remoteGateway, _ = remoteNetworkInterface.GetGatewayOk()
-		}
-	}
-
-	var ramSize *int32
-	var ramUnit *string
-	if specs, ok := result.GetSpecsOk(); ok {
-		if ram, ok := specs.GetRamOk(); ok {
-			ramSize, _ = ram.GetSizeOk()
-			ramUnit, _ = ram.GetUnitOk()
-		}
-	}
-
-	var cpuQuantity *int32
-	var cpuType *string
-	if specs, ok := result.GetSpecsOk(); ok {
-		if cpu, ok := specs.GetCpuOk(); ok {
-			cpuQuantity, _ = cpu.GetQuantityOk()
-			cpuType, _ = cpu.GetTypeOk()
-		}
-	}
+	details := newServerDetails(result)
 
 	resp.Diagnostics.Append(
 		resp.State.Set(
 			ctx,
 			serverDataSourceModel{
 				ID:                                 types.StringValue(result.GetId()),
-				AssetID:                            types.StringValue(result.GetAssetId()),
-				ContractID:                         types.StringPointerValue(contractID),
-				CPUQuantity:                        types.Int32PointerValue(cpuQuantity),
-				CPUType:                            types.StringPointerValue(cpuType),
-				InternalGateway:                    types.StringPointerValue(internalGateway),
-				InternalIP:                         types.StringPointerValue(internalIP),
-				InternalMAC:                        types.StringPointerValue(internalMAC),
-				SerialNumber:                       types.StringValue(result.GetSerialNumber()),
-				IsAutomationFeatureAvailable:       types.BoolPointerValue(automation),
-				IsIPMIRebootFeatureAvailable:       types.BoolPointerValue(ipmiReboot),
-				IsPowerCycleFeatureAvailable:       types.BoolPointerValue(powerCycle),
-				IsPrivateNetworkFeatureAvailable:   types.BoolPointerValue(privateNetwork),
-				IsRemoteManagementFeatureAvailable: types.BoolPointerValue(remoteManagement),
-				LocationRack:                       types.StringPointerValue(locationRack),
-				LocationSite:                       types.StringPointerValue(locationSite),
-				LocationSuite:                      types.StringPointerValue(locationSuite),
-				LocationUnit:                       types.StringPointerValue(locationUnit),
-				PublicGateway:                      types.StringPointerValue(publicGateway),
-				PublicIP:                           types.StringPointerValue(publicIP),
-				PublicMAC:                          types.StringPointerValue(publicMAC),
-				RackCapacity:                       types.StringPointerValue(rackCapacity),
-				RackID:                             types.StringPointerValue(rackID),
-				RackType:                           types.StringPointerValue(rackType),
-				RAMSize:                            types.Int32PointerValue(ramSize),
-				RAMUnit:                            types.StringPointerValue(ramUnit),
-				RemoteGateway:                      types.StringPointerValue(remoteGateway),
-				RemoteIP:                           types.StringPointerValue(remoteIP),
-				RemoteMAC:                          types.StringPointerValue(remoteMAC),
+				AssetID:                            details.AssetID,
+				ContractID:                         details.ContractID,
+				CPUQuantity:                        details.CPUQuantity,
+				CPUType:                            details.CPUType,
+				InternalGateway:                    details.InternalGateway,
+				InternalIP:                         details.InternalIP,
+				InternalMAC:                        details.InternalMAC,
+				SerialNumber:                       details.SerialNumber,
+				IsAutomationFeatureAvailable:       details.IsAutomationFeatureAvailable,
+				IsIPMIRebootFeatureAvailable:       details.IsIPMIRebootFeatureAvailable,
+				IsPowerCycleFeatureAvailable:       details.IsPowerCycleFeatureAvailable,
+				IsPrivateNetworkFeatureAvailable:   details.IsPrivateNetworkFeatureAvailable,
+				IsRemoteManagementFeatureAvailable: details.IsRemoteManagementFeatureAvailable,
+				LocationRack:                       details.LocationRack,
+				LocationSite:                       details.LocationSite,
+				LocationSuite:                      details.LocationSuite,
+				LocationUnit:                       details.LocationUnit,
+				PublicGateway:                      details.PublicGateway,
+				PublicIP:                           details.PublicIP,
+				PublicMAC:                          details.PublicMAC,
+				RackCapacity:                       details.RackCapacity,
+				RackID:                             details.RackID,
+				RackType:                           details.RackType,
+				RAMSize:                            details.RAMSize,
+				RAMUnit:                            details.RAMUnit,
+				RemoteGateway:                      details.RemoteGateway,
+				RemoteIP:                           details.RemoteIP,
+				RemoteMAC:                          details.RemoteMAC,
 			},
 		)...,
 	)
