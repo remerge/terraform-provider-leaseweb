@@ -1,13 +1,14 @@
 # Terraform Provider release workflow for remerge builds.
 name: Release
 
-# Builds a tag that matches "v*-remerge.*" (e.g. v1.32.1-remerge.1) and
-# publishes it as a version of the private provider remerge/leaseweb in the
-# HCP Terraform private registry. Upstream "v*" tags are not built here.
+# Builds a remerge release tag, whose patch number has four digits (e.g.
+# v1.32.1002, see REMERGE.md), and publishes it as a version of the private
+# provider remerge/leaseweb in the HCP Terraform private registry. Upstream
+# "v*" tags are not built here.
 on:
   push:
     tags:
-      - "v*-remerge.*"
+      - "v[0-9]+.[0-9]+.[1-9][0-9][0-9][0-9]"
 
 # Nothing is published to GitHub, so the job only reads the repository.
 permissions:
@@ -17,7 +18,7 @@ jobs:
   goreleaser:
     runs-on: ubuntu-latest
     # The release environment holds the signing key and the registry token,
-    # serves only v*-remerge.* tags and needs an approval from core.
+    # serves only remerge release tags and needs an approval from core.
     environment: release
     steps:
       - uses: actions/checkout@f548e57e544e1ff5a4c46bf1e1b8685f8e4a348a # v4.1.4

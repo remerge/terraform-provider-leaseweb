@@ -48,13 +48,20 @@ git push origin CORE-1234-fix-something
 
 ## Releasing
 
-Tag `main` with `vX.Y.Z-remerge.N`, where `X.Y.Z` is the last upstream
-release merged into `main` and `N` counts our releases on top of it:
+Tag `main` with `vX.Y.P`, where `X.Y.Z` is the last upstream release merged
+into `main`, `N` counts our releases on top of it, and `P = Z × 1000 + N`. On
+upstream 1.32.1 our second release is `v1.32.1002`; after merging upstream
+1.32.2 the next one is `v1.32.2001`:
 
 ```sh
-git tag v1.32.1-remerge.1 origin/main
-git push origin v1.32.1-remerge.1
+git tag v1.32.1002 origin/main
+git push origin v1.32.1002
 ```
+
+Upstream never reaches patch numbers this high, so our tags stay apart from
+the upstream tags the fork carries. Versions still increase with every
+release, and they are regular releases rather than prereleases, so modules can
+leave the version out and version constraints such as `>=` match them.
 
 The tag starts the `Release` workflow in the `release` environment, which a
 member of `core` approves in the Actions tab. GoReleaser builds linux and
@@ -62,19 +69,21 @@ darwin for amd64 and arm64 and signs the checksums with the remerge provider
 signing key (`BE4A06EBF9E0332A`). The workflow then publishes the version to
 the HCP Terraform private registry.
 
-Versions with a `-remerge.N` suffix are prereleases, and version constraints
-such as `~>` never match them. Pin the exact version:
+Workspaces pin the exact version:
 
 ```hcl
 terraform {
   required_providers {
     leaseweb = {
       source  = "app.terraform.io/remerge/leaseweb"
-      version = "1.32.1-remerge.1"
+      version = "1.32.1002"
     }
   }
 }
 ```
+
+Earlier tags (`v1.32.1-remerge.N`) used a prerelease suffix, which only an
+exact pin selects.
 
 Moving a workspace between `LeaseWeb/leaseweb` and `remerge/leaseweb` in either
 direction also needs `terraform state replace-provider` in that workspace.
