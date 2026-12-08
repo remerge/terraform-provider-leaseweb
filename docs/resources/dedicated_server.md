@@ -46,16 +46,20 @@ resource "leaseweb_dedicated_server" "web01" {
 - `cpu_type` (String) The type of the cpu.
 - `id` (String) The unique identifier of the server.
 - `internal_gateway` (String) Internal gateway.
-- `internal_ip` (String) Internal ip address.
-- `internal_mac` (String) The MAC address of the interface connected to internal private network.
+- `internal_ip` (String) Internal ip address, without the prefix length.
+- `internal_mac` (String) Internal mac address.
 - `is_automation_feature_available` (Boolean) To check if automation feature is available for the server.
 - `is_ipmi_reboot_feature_available` (Boolean) To check if ipmi_reboot feature is available for the server.
 - `is_power_cycle_feature_available` (Boolean) To check if power_cycle feature is available for the server.
 - `is_private_network_feature_available` (Boolean) To check if private network feature is available for the server.
 - `is_remote_management_feature_available` (Boolean) To check if remote management feature is available for the server.
-- `location` (Attributes) (see [below for nested schema](#nestedatt--location))
+- `location` (Attributes, Deprecated) (see [below for nested schema](#nestedatt--location))
+- `location_rack` (String) The rack of the location.
+- `location_site` (String) The site of the location.
+- `location_suite` (String) The suite of the location.
+- `location_unit` (String) The unit of the location.
 - `public_gateway` (String) Public gateway.
-- `public_ip` (String) The public IP of the dedicated server.
+- `public_ip` (String) Public ip address, without the prefix length.
 - `public_mac` (String) Public mac address.
 - `rack_capacity` (String) The capacity of the rack.
 - `rack_id` (String) The ID of the rack.
@@ -63,8 +67,9 @@ resource "leaseweb_dedicated_server" "web01" {
 - `ram_size` (Number) The size of the ram.
 - `ram_unit` (String) The unit of the ram.
 - `remote_gateway` (String) Remote gateway.
+- `remote_ip` (String) Remote ip address, without the prefix length.
 - `remote_mac` (String) Remote mac address.
-- `remote_management_ip` (String) The remote management IP of the dedicated server.
+- `remote_management_ip` (String, Deprecated) The remote management IP of the dedicated server.
 - `serial_number` (String) Serial number of server.
 
 <a id="nestedatt--location"></a>

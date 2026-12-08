@@ -161,7 +161,8 @@ func (s *serverDataSource) Schema(
 				Description: "To check if remote management feature is available for the server.",
 			},
 			"location_rack": schema.StringAttribute{
-				Computed: true,
+				Computed:    true,
+				Description: "The rack of the location.",
 			},
 			"location_site": schema.StringAttribute{
 				Computed:    true,
@@ -181,7 +182,7 @@ func (s *serverDataSource) Schema(
 			},
 			"public_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "Public ip address.",
+				Description: "Public ip address, without the prefix length.",
 			},
 			"public_gateway": schema.StringAttribute{
 				Computed:    true,
@@ -193,7 +194,7 @@ func (s *serverDataSource) Schema(
 			},
 			"internal_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "Internal ip address.",
+				Description: "Internal ip address, without the prefix length.",
 			},
 			"internal_gateway": schema.StringAttribute{
 				Computed:    true,
@@ -205,7 +206,7 @@ func (s *serverDataSource) Schema(
 			},
 			"remote_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "Remote ip address.",
+				Description: "Remote ip address, without the prefix length.",
 			},
 			"remote_gateway": schema.StringAttribute{
 				Computed:    true,

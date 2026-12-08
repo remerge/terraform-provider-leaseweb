@@ -1,6 +1,9 @@
 package dedicatedserver
 
 import (
+	"net"
+	"strings"
+
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/leaseweb/leaseweb-go-sdk/dedicatedserver/v2"
 )
@@ -112,7 +115,7 @@ func newServerDetails(server *dedicatedserver.Server) serverDetails {
 		CPUQuantity:                        types.Int32PointerValue(cpuQuantity),
 		CPUType:                            types.StringPointerValue(cpuType),
 		InternalGateway:                    types.StringPointerValue(internalGateway),
-		InternalIP:                         types.StringPointerValue(internalIP),
+		InternalIP:                         types.StringPointerValue(bareIP(internalIP)),
 		InternalMAC:                        types.StringPointerValue(internalMAC),
 		IsAutomationFeatureAvailable:       types.BoolPointerValue(automation),
 		IsIPMIRebootFeatureAvailable:       types.BoolPointerValue(ipmiReboot),
@@ -124,7 +127,7 @@ func newServerDetails(server *dedicatedserver.Server) serverDetails {
 		LocationSuite:                      types.StringPointerValue(locationSuite),
 		LocationUnit:                       types.StringPointerValue(locationUnit),
 		PublicGateway:                      types.StringPointerValue(publicGateway),
-		PublicIP:                           types.StringPointerValue(publicIP),
+		PublicIP:                           types.StringPointerValue(bareIP(publicIP)),
 		PublicMAC:                          types.StringPointerValue(publicMAC),
 		RackCapacity:                       types.StringPointerValue(rackCapacity),
 		RackID:                             types.StringPointerValue(rackID),
@@ -132,8 +135,23 @@ func newServerDetails(server *dedicatedserver.Server) serverDetails {
 		RAMSize:                            types.Int32PointerValue(ramSize),
 		RAMUnit:                            types.StringPointerValue(ramUnit),
 		RemoteGateway:                      types.StringPointerValue(remoteGateway),
-		RemoteIP:                           types.StringPointerValue(remoteIP),
+		RemoteIP:                           types.StringPointerValue(bareIP(remoteIP)),
 		RemoteMAC:                          types.StringPointerValue(remoteMAC),
 		SerialNumber:                       types.StringValue(server.GetSerialNumber()),
 	}
+}
+
+// bareIP drops the prefix length the API appends to interface addresses
+// ("95.211.20.42/26" becomes "95.211.20.42"). A value that is not an IP
+// address is returned unchanged.
+func bareIP(value *string) *string {
+	if value == nil {
+		return nil
+	}
+	ip := net.ParseIP(strings.SplitN(*value, "/", 2)[0])
+	if ip == nil {
+		return value
+	}
+	bare := ip.String()
+	return &bare
 }

@@ -2,9 +2,7 @@ package dedicatedserver
 
 import (
 	"context"
-	"net"
 	"net/http"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -23,9 +21,10 @@ import (
 )
 
 var (
-	_ resource.Resource                = &serverResource{}
-	_ resource.ResourceWithConfigure   = &serverResource{}
-	_ resource.ResourceWithImportState = &serverResource{}
+	_ resource.Resource                 = &serverResource{}
+	_ resource.ResourceWithConfigure    = &serverResource{}
+	_ resource.ResourceWithImportState  = &serverResource{}
+	_ resource.ResourceWithUpgradeState = &serverResource{}
 )
 
 type serverResource struct {
@@ -41,10 +40,15 @@ type serverResourceModel struct {
 	PublicNetworkInterfaceOpened types.Bool   `tfsdk:"public_network_interface_opened"`
 	PublicIPNullRouted           types.Bool   `tfsdk:"public_ip_null_routed"`
 	PublicIP                     types.String `tfsdk:"public_ip"`
+	RemoteIP                     types.String `tfsdk:"remote_ip"`
 	RemoteManagementIP           types.String `tfsdk:"remote_management_ip"`
-	InternalMAC                  types.String `tfsdk:"internal_mac"`
 	Location                     types.Object `tfsdk:"location"`
+	InternalMAC                  types.String `tfsdk:"internal_mac"`
 
+	LocationRack                       types.String `tfsdk:"location_rack"`
+	LocationSite                       types.String `tfsdk:"location_site"`
+	LocationSuite                      types.String `tfsdk:"location_suite"`
+	LocationUnit                       types.String `tfsdk:"location_unit"`
 	AssetID                            types.String `tfsdk:"asset_id"`
 	SerialNumber                       types.String `tfsdk:"serial_number"`
 	ContractID                         types.String `tfsdk:"contract_id"`
@@ -68,11 +72,20 @@ type serverResourceModel struct {
 	CPUType                            types.String `tfsdk:"cpu_type"`
 }
 
+// locationResourceModel is the deprecated location object, superseded by
+// the location_* attributes.
 type locationResourceModel struct {
 	Rack  types.String `tfsdk:"rack"`
 	Site  types.String `tfsdk:"site"`
 	Suite types.String `tfsdk:"suite"`
 	Unit  types.String `tfsdk:"unit"`
+}
+
+var locationAttrTypes = map[string]attr.Type{
+	"rack":  types.StringType,
+	"site":  types.StringType,
+	"suite": types.StringType,
+	"unit":  types.StringType,
 }
 
 func NewServerResource() resource.Resource {
@@ -89,6 +102,9 @@ func (s *serverResource) Schema(
 	resp *resource.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{
+		// Version 1 renamed remote_management_ip to remote_ip and flattened
+		// location into location_*; see UpgradeState.
+		Version: 1,
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:    true,
@@ -132,27 +148,36 @@ func (s *serverResource) Schema(
 			},
 			"public_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "The public IP of the dedicated server.",
+				Description: "Public ip address, without the prefix length.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"remote_management_ip": schema.StringAttribute{
+			"remote_ip": schema.StringAttribute{
 				Computed:    true,
-				Description: "The remote management IP of the dedicated server.",
+				Description: "Remote ip address, without the prefix length.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"internal_mac": schema.StringAttribute{
 				Computed:    true,
-				Description: "The MAC address of the interface connected to internal private network.",
+				Description: "Internal mac address.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"remote_management_ip": schema.StringAttribute{
+				Computed:           true,
+				Description:        "The remote management IP of the dedicated server.",
+				DeprecationMessage: "Use remote_ip instead. remote_management_ip will be removed in a future release.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"location": schema.SingleNestedAttribute{
-				Computed: true,
+				Computed:           true,
+				DeprecationMessage: "Use location_rack, location_site, location_suite and location_unit instead. location will be removed in a future release.",
 				Attributes: map[string]schema.Attribute{
 					"rack": schema.StringAttribute{
 						Computed:    true,
@@ -175,27 +200,181 @@ func (s *serverResource) Schema(
 					objectplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"asset_id":                               computedString("The Asset ID of the server."),
-			"serial_number":                          computedString("Serial number of server."),
-			"contract_id":                            computedString("The unique identifier of the contract."),
-			"rack_id":                                computedString("The ID of the rack."),
-			"rack_capacity":                          computedString("The capacity of the rack."),
-			"rack_type":                              computedString("The type of the rack."),
-			"is_automation_feature_available":        computedBool("To check if automation feature is available for the server."),
-			"is_ipmi_reboot_feature_available":       computedBool("To check if ipmi_reboot feature is available for the server."),
-			"is_power_cycle_feature_available":       computedBool("To check if power_cycle feature is available for the server."),
-			"is_private_network_feature_available":   computedBool("To check if private network feature is available for the server."),
-			"is_remote_management_feature_available": computedBool("To check if remote management feature is available for the server."),
-			"public_mac":                             computedString("Public mac address."),
-			"public_gateway":                         computedString("Public gateway."),
-			"internal_ip":                            computedString("Internal ip address."),
-			"internal_gateway":                       computedString("Internal gateway."),
-			"remote_mac":                             computedString("Remote mac address."),
-			"remote_gateway":                         computedString("Remote gateway."),
-			"ram_size":                               computedInt32("The size of the ram."),
-			"ram_unit":                               computedString("The unit of the ram."),
-			"cpu_quantity":                           computedInt32("The quantity of the cpu."),
-			"cpu_type":                               computedString("The type of the cpu."),
+			"location_rack": schema.StringAttribute{
+				Computed:    true,
+				Description: "The rack of the location.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"location_site": schema.StringAttribute{
+				Computed:    true,
+				Description: "The site of the location.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"location_suite": schema.StringAttribute{
+				Computed:    true,
+				Description: "The suite of the location.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"location_unit": schema.StringAttribute{
+				Computed:    true,
+				Description: "The unit of the location.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"asset_id": schema.StringAttribute{
+				Computed:    true,
+				Description: "The Asset ID of the server.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"serial_number": schema.StringAttribute{
+				Computed:    true,
+				Description: "Serial number of server.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"contract_id": schema.StringAttribute{
+				Computed:    true,
+				Description: "The unique identifier of the contract.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"rack_id": schema.StringAttribute{
+				Computed:    true,
+				Description: "The ID of the rack.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"rack_capacity": schema.StringAttribute{
+				Computed:    true,
+				Description: "The capacity of the rack.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"rack_type": schema.StringAttribute{
+				Computed:    true,
+				Description: "The type of the rack.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"is_automation_feature_available": schema.BoolAttribute{
+				Computed:    true,
+				Description: "To check if automation feature is available for the server.",
+				PlanModifiers: []planmodifier.Bool{
+					boolplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"is_ipmi_reboot_feature_available": schema.BoolAttribute{
+				Computed:    true,
+				Description: "To check if ipmi_reboot feature is available for the server.",
+				PlanModifiers: []planmodifier.Bool{
+					boolplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"is_power_cycle_feature_available": schema.BoolAttribute{
+				Computed:    true,
+				Description: "To check if power_cycle feature is available for the server.",
+				PlanModifiers: []planmodifier.Bool{
+					boolplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"is_private_network_feature_available": schema.BoolAttribute{
+				Computed:    true,
+				Description: "To check if private network feature is available for the server.",
+				PlanModifiers: []planmodifier.Bool{
+					boolplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"is_remote_management_feature_available": schema.BoolAttribute{
+				Computed:    true,
+				Description: "To check if remote management feature is available for the server.",
+				PlanModifiers: []planmodifier.Bool{
+					boolplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"public_mac": schema.StringAttribute{
+				Computed:    true,
+				Description: "Public mac address.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"public_gateway": schema.StringAttribute{
+				Computed:    true,
+				Description: "Public gateway.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"internal_ip": schema.StringAttribute{
+				Computed:    true,
+				Description: "Internal ip address, without the prefix length.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"internal_gateway": schema.StringAttribute{
+				Computed:    true,
+				Description: "Internal gateway.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"remote_mac": schema.StringAttribute{
+				Computed:    true,
+				Description: "Remote mac address.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"remote_gateway": schema.StringAttribute{
+				Computed:    true,
+				Description: "Remote gateway.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"ram_size": schema.Int32Attribute{
+				Computed:    true,
+				Description: "The size of the ram.",
+				PlanModifiers: []planmodifier.Int32{
+					int32planmodifier.UseStateForUnknown(),
+				},
+			},
+			"ram_unit": schema.StringAttribute{
+				Computed:    true,
+				Description: "The unit of the ram.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"cpu_quantity": schema.Int32Attribute{
+				Computed:    true,
+				Description: "The quantity of the cpu.",
+				PlanModifiers: []planmodifier.Int32{
+					int32planmodifier.UseStateForUnknown(),
+				},
+			},
+			"cpu_type": schema.StringAttribute{
+				Computed:    true,
+				Description: "The type of the cpu.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
 		},
 	}
 
@@ -225,15 +404,9 @@ func (s *serverResource) Read(
 		return
 	}
 
-	var publicIP string
 	var publicIPNullRouted bool
 	if networkInterfaces, ok := server.GetNetworkInterfacesOk(); ok {
 		if publicNetworkInterface, ok := networkInterfaces.GetPublicOk(); ok {
-			publicIPPart := strings.Split(publicNetworkInterface.GetIp(), "/")
-			ip := net.ParseIP(publicIPPart[0])
-			if ip != nil {
-				publicIP = ip.String()
-			}
 			publicIPNullRouted = publicNetworkInterface.GetNullRouted()
 		}
 	}
@@ -243,45 +416,8 @@ func (s *serverResource) Read(
 		reference = contract.GetReference()
 	}
 
-	var internalMAC string
-	if networkInterfaces, ok := server.GetNetworkInterfacesOk(); ok {
-		if internalNetworkInterface, ok := networkInterfaces.GetInternalOk(); ok {
-			internalMAC = internalNetworkInterface.GetMac()
-		}
-	}
-
-	var remoteManagementIP string
-	if networkInterfaces, ok := server.GetNetworkInterfacesOk(); ok {
-		if remoteNetworkInterface, ok := networkInterfaces.GetRemoteManagementOk(); ok {
-			remoteManagementIPPart := strings.Split(remoteNetworkInterface.GetIp(), "/")
-			ip := net.ParseIP(remoteManagementIPPart[0])
-			if ip != nil {
-				remoteManagementIP = ip.String()
-			}
-		}
-	}
-
-	serverLocation := server.GetLocation()
-	location, diags := types.ObjectValueFrom(
-		ctx,
-		map[string]attr.Type{
-			"rack":  types.StringType,
-			"site":  types.StringType,
-			"suite": types.StringType,
-			"unit":  types.StringType,
-		},
-		locationResourceModel{
-			Rack:  types.StringValue(serverLocation.GetRack()),
-			Site:  types.StringValue(serverLocation.GetSite()),
-			Suite: types.StringValue(serverLocation.GetSuite()),
-			Unit:  types.StringValue(serverLocation.GetUnit()),
-		},
-	)
-
-	if diags.HasError() {
-		resp.Diagnostics.Append(diags...)
-		return
-	}
+	details := newServerDetails(server)
+	publicIP := details.PublicIP.ValueString()
 
 	// Getting server power info
 	getServerPowerStatusResult, httpResponse, err := s.DedicatedserverAPI.GetPowerStatus(
@@ -345,7 +481,16 @@ func (s *serverResource) Read(
 		reverseLookup = ip.GetReverseLookup()
 	}
 
-	details := newServerDetails(server)
+	location, diags := types.ObjectValueFrom(ctx, locationAttrTypes, locationResourceModel{
+		Rack:  details.LocationRack,
+		Site:  details.LocationSite,
+		Suite: details.LocationSuite,
+		Unit:  details.LocationUnit,
+	})
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	resp.Diagnostics.Append(
 		resp.State.Set(
@@ -358,11 +503,16 @@ func (s *serverResource) Read(
 				PoweredOn:                    types.BoolValue(poweredOn),
 				PublicNetworkInterfaceOpened: types.BoolValue(publicNetworkOpened),
 				PublicIPNullRouted:           types.BoolValue(publicIPNullRouted),
-				PublicIP:                     types.StringValue(publicIP),
-				RemoteManagementIP:           types.StringValue(remoteManagementIP),
-				InternalMAC:                  types.StringValue(internalMAC),
+				PublicIP:                     details.PublicIP,
+				RemoteIP:                     details.RemoteIP,
+				RemoteManagementIP:           types.StringValue(details.RemoteIP.ValueString()),
 				Location:                     location,
+				InternalMAC:                  details.InternalMAC,
 
+				LocationRack:                       details.LocationRack,
+				LocationSite:                       details.LocationSite,
+				LocationSuite:                      details.LocationSuite,
+				LocationUnit:                       details.LocationUnit,
 				AssetID:                            details.AssetID,
 				SerialNumber:                       details.SerialNumber,
 				ContractID:                         details.ContractID,
@@ -387,38 +537,6 @@ func (s *serverResource) Read(
 			},
 		)...,
 	)
-}
-
-// computedString, computedBool and computedInt32 describe read-only attributes
-// that keep their state value in plans: only Read changes them.
-func computedString(description string) schema.StringAttribute {
-	return schema.StringAttribute{
-		Computed:    true,
-		Description: description,
-		PlanModifiers: []planmodifier.String{
-			stringplanmodifier.UseStateForUnknown(),
-		},
-	}
-}
-
-func computedBool(description string) schema.BoolAttribute {
-	return schema.BoolAttribute{
-		Computed:    true,
-		Description: description,
-		PlanModifiers: []planmodifier.Bool{
-			boolplanmodifier.UseStateForUnknown(),
-		},
-	}
-}
-
-func computedInt32(description string) schema.Int32Attribute {
-	return schema.Int32Attribute{
-		Computed:    true,
-		Description: description,
-		PlanModifiers: []planmodifier.Int32{
-			int32planmodifier.UseStateForUnknown(),
-		},
-	}
 }
 
 func (s *serverResource) ImportState(

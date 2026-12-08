@@ -2877,6 +2877,18 @@ func TestAccPublicCloudTargetGroupResource(t *testing.T) {
 	})
 }
 
+// upstreamSourceConfig makes Terraform resolve the leaseweb provider to the
+// registry address the upstream releases are published under.
+const upstreamSourceConfig = `
+terraform {
+  required_providers {
+    leaseweb = {
+      source = "leaseweb/leaseweb"
+    }
+  }
+}
+`
+
 func TestAccDedicatedServerResource(t *testing.T) {
 	t.Run("imports and updates a server", func(t *testing.T) {
 		resource.Test(t, resource.TestCase{
@@ -2942,7 +2954,7 @@ func TestAccDedicatedServerResource(t *testing.T) {
 						),
 						resource.TestCheckResourceAttr(
 							"leaseweb_dedicated_server.test",
-							"remote_management_ip",
+							"remote_ip",
 							"127.0.0.1",
 						),
 						resource.TestCheckResourceAttr(
@@ -2952,22 +2964,22 @@ func TestAccDedicatedServerResource(t *testing.T) {
 						),
 						resource.TestCheckResourceAttr(
 							"leaseweb_dedicated_server.test",
-							"location.rack",
+							"location_rack",
 							"LK18",
 						),
 						resource.TestCheckResourceAttr(
 							"leaseweb_dedicated_server.test",
-							"location.site",
+							"location_site",
 							"AMS-02",
 						),
 						resource.TestCheckResourceAttr(
 							"leaseweb_dedicated_server.test",
-							"location.suite",
+							"location_suite",
 							"HALL1",
 						),
 						resource.TestCheckResourceAttr(
 							"leaseweb_dedicated_server.test",
-							"location.unit",
+							"location_unit",
 							"12",
 						),
 						resource.TestCheckResourceAttr(
@@ -3058,6 +3070,68 @@ func TestAccDedicatedServerResource(t *testing.T) {
 				},
 			},
 			// Delete testing automatically occurs in TestCase
+		})
+	})
+
+	t.Run("migrates state written by the upstream provider", func(t *testing.T) {
+		// Both steps must use the address the upstream releases are published
+		// under, as an upgrade in a real workspace does.
+		t.Setenv(resource.EnvTfAccProviderNamespace, "leaseweb")
+		resource.Test(t, resource.TestCase{
+			Steps: []resource.TestStep{
+				// Import with the last upstream release, schema version 0.
+				{
+					ExternalProviders: map[string]resource.ExternalProvider{
+						"leaseweb": {
+							Source:            "leaseweb/leaseweb",
+							VersionConstraint: "1.32.1",
+						},
+					},
+					Config: upstreamSourceConfig + providerConfig + `
+					  resource "leaseweb_dedicated_server" "test" {
+					  }
+					  `,
+					ResourceName:       "leaseweb_dedicated_server.test",
+					ImportState:        true,
+					ImportStatePersist: true,
+					ImportStateId:      "123456",
+				},
+				// This provider upgrades that state to version 1.
+				{
+					ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+					Config: upstreamSourceConfig + providerConfig + `
+					  resource "leaseweb_dedicated_server" "test" {
+					  }
+					  `,
+					Check: resource.ComposeAggregateTestCheckFunc(
+						resource.TestCheckResourceAttr(
+							"leaseweb_dedicated_server.test",
+							"remote_ip",
+							"127.0.0.1",
+						),
+						resource.TestCheckResourceAttr(
+							"leaseweb_dedicated_server.test",
+							"remote_management_ip",
+							"127.0.0.1",
+						),
+						resource.TestCheckResourceAttr(
+							"leaseweb_dedicated_server.test",
+							"location_rack",
+							"LK18",
+						),
+						resource.TestCheckResourceAttr(
+							"leaseweb_dedicated_server.test",
+							"location.rack",
+							"LK18",
+						),
+						resource.TestCheckResourceAttr(
+							"leaseweb_dedicated_server.test",
+							"public_mac",
+							"macmacmac",
+						),
+					),
+				},
+			},
 		})
 	})
 
