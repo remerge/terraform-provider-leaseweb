@@ -50,6 +50,16 @@ type serverDataSourceModel struct {
 	RemoteIP                           types.String `tfsdk:"remote_ip"`
 	RemoteMAC                          types.String `tfsdk:"remote_mac"`
 	SerialNumber                       types.String `tfsdk:"serial_number"`
+	PublicPorts                        types.List   `tfsdk:"public_ports"`
+	InternalPorts                      types.List   `tfsdk:"internal_ports"`
+	RemotePorts                        types.List   `tfsdk:"remote_ports"`
+	PowerPorts                         types.List   `tfsdk:"power_ports"`
+	Brand                              types.String `tfsdk:"brand"`
+	Chassis                            types.String `tfsdk:"chassis"`
+	HardwareRaidCapable                types.Bool   `tfsdk:"hardware_raid_capable"`
+	HardwareRaidNvmeCapable            types.Bool   `tfsdk:"hardware_raid_nvme_capable"`
+	Disks                              types.List   `tfsdk:"disks"`
+	PCICards                           types.List   `tfsdk:"pci_cards"`
 }
 
 func (s *serverDataSource) Read(
@@ -67,7 +77,11 @@ func (s *serverDataSource) Read(
 		return
 	}
 
-	details := newServerDetails(result)
+	details, diags := newServerDetails(ctx, result)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	resp.Diagnostics.Append(
 		resp.State.Set(
@@ -104,6 +118,16 @@ func (s *serverDataSource) Read(
 				RemoteIP:                           details.RemoteIP,
 				RemoteMAC:                          details.RemoteMAC,
 				SerialNumber:                       details.SerialNumber,
+				PublicPorts:                        details.PublicPorts,
+				InternalPorts:                      details.InternalPorts,
+				RemotePorts:                        details.RemotePorts,
+				PowerPorts:                         details.PowerPorts,
+				Brand:                              details.Brand,
+				Chassis:                            details.Chassis,
+				HardwareRaidCapable:                details.HardwareRaidCapable,
+				HardwareRaidNvmeCapable:            details.HardwareRaidNvmeCapable,
+				Disks:                              details.Disks,
+				PCICards:                           details.PCICards,
 			},
 		)...,
 	)
@@ -240,7 +264,71 @@ func (s *serverDataSource) Schema(
 				Computed:    true,
 				Description: "Serial number of server.",
 			},
+			"public_ports": schema.ListNestedAttribute{
+				Computed:     true,
+				Description:  "Switch ports the public network interface is connected to.",
+				NestedObject: schema.NestedAttributeObject{Attributes: dataSourcePortAttributes()},
+			},
+			"internal_ports": schema.ListNestedAttribute{
+				Computed:     true,
+				Description:  "Switch ports the internal network interface is connected to.",
+				NestedObject: schema.NestedAttributeObject{Attributes: dataSourcePortAttributes()},
+			},
+			"remote_ports": schema.ListNestedAttribute{
+				Computed:     true,
+				Description:  "Switch ports the remote management interface is connected to.",
+				NestedObject: schema.NestedAttributeObject{Attributes: dataSourcePortAttributes()},
+			},
+			"power_ports": schema.ListNestedAttribute{
+				Computed:     true,
+				Description:  "PDU ports the server is connected to.",
+				NestedObject: schema.NestedAttributeObject{Attributes: dataSourcePortAttributes()},
+			},
+			"brand": schema.StringAttribute{
+				Computed:    true,
+				Description: "The brand of the server.",
+			},
+			"chassis": schema.StringAttribute{
+				Computed:    true,
+				Description: "The chassis (model) of the server.",
+			},
+			"hardware_raid_capable": schema.BoolAttribute{
+				Computed:    true,
+				Description: "Whether the server supports hardware RAID.",
+			},
+			"hardware_raid_nvme_capable": schema.BoolAttribute{
+				Computed:    true,
+				Description: "Whether the server supports hardware RAID over NVMe disks.",
+			},
+			"disks": schema.ListNestedAttribute{
+				Computed:     true,
+				Description:  "The disk groups of the server.",
+				NestedObject: schema.NestedAttributeObject{Attributes: dataSourceDiskAttributes()},
+			},
+			"pci_cards": schema.ListAttribute{
+				Computed:    true,
+				ElementType: types.StringType,
+				Description: "Descriptions of the PCI cards in the server.",
+			},
 		},
+	}
+}
+
+func dataSourcePortAttributes() map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"name": schema.StringAttribute{Computed: true, Description: "The name of the switch or PDU."},
+		"port": schema.StringAttribute{Computed: true, Description: "The port on the switch or PDU."},
+	}
+}
+
+func dataSourceDiskAttributes() map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"id":               schema.StringAttribute{Computed: true, Description: "The disk product identifier."},
+		"amount":           schema.Int32Attribute{Computed: true, Description: "The number of disks of this kind."},
+		"size":             schema.Float64Attribute{Computed: true, Description: "The size of each disk, in unit."},
+		"unit":             schema.StringAttribute{Computed: true, Description: "The unit of size."},
+		"type":             schema.StringAttribute{Computed: true, Description: "The disk type, such as SSD or NVME."},
+		"performance_type": schema.StringAttribute{Computed: true, Description: "The performance type, such as WRITE_INTENSIVE."},
 	}
 }
 

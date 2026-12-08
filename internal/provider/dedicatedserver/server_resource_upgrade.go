@@ -104,6 +104,12 @@ func (s *serverResource) UpgradeState(_ context.Context) map[int64]resource.Stat
 					LocationSite:                 location.Site,
 					LocationSuite:                location.Suite,
 					LocationUnit:                 location.Unit,
+					PublicPorts:                  types.ListNull(types.ObjectType{AttrTypes: portAttrTypes}),
+					InternalPorts:                types.ListNull(types.ObjectType{AttrTypes: portAttrTypes}),
+					RemotePorts:                  types.ListNull(types.ObjectType{AttrTypes: portAttrTypes}),
+					PowerPorts:                   types.ListNull(types.ObjectType{AttrTypes: portAttrTypes}),
+					Disks:                        types.ListNull(types.ObjectType{AttrTypes: diskAttrTypes}),
+					PCICards:                     types.ListNull(types.StringType),
 				})...)
 			},
 		},
