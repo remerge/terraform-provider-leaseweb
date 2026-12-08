@@ -81,7 +81,6 @@ func (s *serverDataSource) Read(
 				InternalGateway:                    details.InternalGateway,
 				InternalIP:                         details.InternalIP,
 				InternalMAC:                        details.InternalMAC,
-				SerialNumber:                       details.SerialNumber,
 				IsAutomationFeatureAvailable:       details.IsAutomationFeatureAvailable,
 				IsIPMIRebootFeatureAvailable:       details.IsIPMIRebootFeatureAvailable,
 				IsPowerCycleFeatureAvailable:       details.IsPowerCycleFeatureAvailable,
@@ -104,6 +103,7 @@ func (s *serverDataSource) Read(
 				RemoteGateway:                      details.RemoteGateway,
 				RemoteIP:                           details.RemoteIP,
 				RemoteMAC:                          details.RemoteMAC,
+				SerialNumber:                       details.SerialNumber,
 			},
 		)...,
 	)
@@ -124,25 +124,29 @@ func (s *serverDataSource) Schema(
 				Computed:    true,
 				Description: "The Asset ID of the server.",
 			},
-			"serial_number": schema.StringAttribute{
-				Computed:    true,
-				Description: "Serial number of server.",
-			},
 			"contract_id": schema.StringAttribute{
 				Computed:    true,
 				Description: "The unique identifier of the contract.",
 			},
-			"rack_id": schema.StringAttribute{
+			"cpu_quantity": schema.Int32Attribute{
 				Computed:    true,
-				Description: "The ID of the rack.",
+				Description: "The quantity of the cpu.",
 			},
-			"rack_capacity": schema.StringAttribute{
+			"cpu_type": schema.StringAttribute{
 				Computed:    true,
-				Description: "The capacity of the rack.",
+				Description: "The type of the cpu.",
 			},
-			"rack_type": schema.StringAttribute{
+			"internal_gateway": schema.StringAttribute{
 				Computed:    true,
-				Description: "The type of the rack.",
+				Description: "Internal gateway.",
+			},
+			"internal_ip": schema.StringAttribute{
+				Computed:    true,
+				Description: "Internal ip address as the API returns it, including the prefix length.",
+			},
+			"internal_mac": schema.StringAttribute{
+				Computed:    true,
+				Description: "Internal mac address.",
 			},
 			"is_automation_feature_available": schema.BoolAttribute{
 				Computed:    true,
@@ -180,49 +184,33 @@ func (s *serverDataSource) Schema(
 				Computed:    true,
 				Description: "The unit of the location.",
 			},
-			"public_mac": schema.StringAttribute{
+			"public_gateway": schema.StringAttribute{
 				Computed:    true,
-				Description: "Public mac address.",
+				Description: "Public gateway.",
 			},
 			"public_ip": schema.StringAttribute{
 				Computed:    true,
 				Description: "Public ip address as the API returns it, including the prefix length.",
 			},
-			"public_gateway": schema.StringAttribute{
-				Computed:    true,
-				Description: "Public gateway.",
-			},
-			"internal_mac": schema.StringAttribute{
-				Computed:    true,
-				Description: "Internal mac address.",
-			},
-			"internal_ip": schema.StringAttribute{
-				Computed:    true,
-				Description: "Internal ip address as the API returns it, including the prefix length.",
-			},
-			"internal_gateway": schema.StringAttribute{
-				Computed:    true,
-				Description: "Internal gateway.",
-			},
-			"remote_mac": schema.StringAttribute{
-				Computed:    true,
-				Description: "Remote mac address.",
-			},
-			"remote_ip": schema.StringAttribute{
-				Computed:    true,
-				Description: "Remote ip address as the API returns it, including the prefix length.",
-			},
-			"remote_gateway": schema.StringAttribute{
-				Computed:    true,
-				Description: "Remote gateway.",
-			},
-			"reference": schema.StringAttribute{
-				Computed:    true,
-				Description: "Reference of server.",
-			},
 			"public_ip_null_routed": schema.BoolAttribute{
 				Computed:    true,
 				Description: "Whether the public IP of the dedicated server is null routed or not.",
+			},
+			"public_mac": schema.StringAttribute{
+				Computed:    true,
+				Description: "Public mac address.",
+			},
+			"rack_capacity": schema.StringAttribute{
+				Computed:    true,
+				Description: "The capacity of the rack.",
+			},
+			"rack_id": schema.StringAttribute{
+				Computed:    true,
+				Description: "The ID of the rack.",
+			},
+			"rack_type": schema.StringAttribute{
+				Computed:    true,
+				Description: "The type of the rack.",
 			},
 			"ram_size": schema.Int32Attribute{
 				Computed:    true,
@@ -232,13 +220,25 @@ func (s *serverDataSource) Schema(
 				Computed:    true,
 				Description: "The unit of the ram.",
 			},
-			"cpu_quantity": schema.Int32Attribute{
+			"reference": schema.StringAttribute{
 				Computed:    true,
-				Description: "The quantity of the cpu.",
+				Description: "Reference of server.",
 			},
-			"cpu_type": schema.StringAttribute{
+			"remote_gateway": schema.StringAttribute{
 				Computed:    true,
-				Description: "The type of the cpu.",
+				Description: "Remote gateway.",
+			},
+			"remote_ip": schema.StringAttribute{
+				Computed:    true,
+				Description: "Remote ip address as the API returns it, including the prefix length.",
+			},
+			"remote_mac": schema.StringAttribute{
+				Computed:    true,
+				Description: "Remote mac address.",
+			},
+			"serial_number": schema.StringAttribute{
+				Computed:    true,
+				Description: "Serial number of server.",
 			},
 		},
 	}
