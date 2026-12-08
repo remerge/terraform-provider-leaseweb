@@ -29,12 +29,14 @@ type serverDetails struct {
 	LocationUnit                       types.String
 	PublicGateway                      types.String
 	PublicIP                           types.String
+	PublicIPNullRouted                 types.Bool
 	PublicMAC                          types.String
 	RackCapacity                       types.String
 	RackID                             types.String
 	RackType                           types.String
 	RAMSize                            types.Int32
 	RAMUnit                            types.String
+	Reference                          types.String
 	RemoteGateway                      types.String
 	RemoteIP                           types.String
 	RemoteMAC                          types.String
@@ -42,9 +44,10 @@ type serverDetails struct {
 }
 
 func newServerDetails(server *dedicatedserver.Server) serverDetails {
-	var contractID *string
+	var contractID, reference *string
 	if contract, ok := server.GetContractOk(); ok {
 		contractID, _ = contract.GetIdOk()
+		reference, _ = contract.GetReferenceOk()
 	}
 
 	var rackID, rackCapacity, rackType *string
@@ -76,6 +79,7 @@ func newServerDetails(server *dedicatedserver.Server) serverDetails {
 	}
 
 	var publicMAC, publicIP, publicGateway *string
+	var publicIPNullRouted *bool
 	var internalMAC, internalIP, internalGateway *string
 	var remoteMAC, remoteIP, remoteGateway *string
 	if networkInterfaces, ok := server.GetNetworkInterfacesOk(); ok {
@@ -83,6 +87,7 @@ func newServerDetails(server *dedicatedserver.Server) serverDetails {
 			publicMAC, _ = public.GetMacOk()
 			publicIP, _ = public.GetIpOk()
 			publicGateway, _ = public.GetGatewayOk()
+			publicIPNullRouted, _ = public.GetNullRoutedOk()
 		}
 		if internal, ok := networkInterfaces.GetInternalOk(); ok {
 			internalMAC, _ = internal.GetMacOk()
@@ -128,12 +133,14 @@ func newServerDetails(server *dedicatedserver.Server) serverDetails {
 		LocationUnit:                       types.StringPointerValue(locationUnit),
 		PublicGateway:                      types.StringPointerValue(publicGateway),
 		PublicIP:                           types.StringPointerValue(publicIP),
+		PublicIPNullRouted:                 types.BoolPointerValue(publicIPNullRouted),
 		PublicMAC:                          types.StringPointerValue(publicMAC),
 		RackCapacity:                       types.StringPointerValue(rackCapacity),
 		RackID:                             types.StringPointerValue(rackID),
 		RackType:                           types.StringPointerValue(rackType),
 		RAMSize:                            types.Int32PointerValue(ramSize),
 		RAMUnit:                            types.StringPointerValue(ramUnit),
+		Reference:                          types.StringPointerValue(reference),
 		RemoteGateway:                      types.StringPointerValue(remoteGateway),
 		RemoteIP:                           types.StringPointerValue(remoteIP),
 		RemoteMAC:                          types.StringPointerValue(remoteMAC),

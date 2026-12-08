@@ -38,12 +38,14 @@ type serverDataSourceModel struct {
 	LocationUnit                       types.String `tfsdk:"location_unit"`
 	PublicGateway                      types.String `tfsdk:"public_gateway"`
 	PublicIP                           types.String `tfsdk:"public_ip"`
+	PublicIPNullRouted                 types.Bool   `tfsdk:"public_ip_null_routed"`
 	PublicMAC                          types.String `tfsdk:"public_mac"`
 	RackCapacity                       types.String `tfsdk:"rack_capacity"`
 	RackID                             types.String `tfsdk:"rack_id"`
 	RackType                           types.String `tfsdk:"rack_type"`
 	RAMSize                            types.Int32  `tfsdk:"ram_size"`
 	RAMUnit                            types.String `tfsdk:"ram_unit"`
+	Reference                          types.String `tfsdk:"reference"`
 	RemoteGateway                      types.String `tfsdk:"remote_gateway"`
 	RemoteIP                           types.String `tfsdk:"remote_ip"`
 	RemoteMAC                          types.String `tfsdk:"remote_mac"`
@@ -91,12 +93,14 @@ func (s *serverDataSource) Read(
 				LocationUnit:                       details.LocationUnit,
 				PublicGateway:                      details.PublicGateway,
 				PublicIP:                           details.PublicIP,
+				PublicIPNullRouted:                 details.PublicIPNullRouted,
 				PublicMAC:                          details.PublicMAC,
 				RackCapacity:                       details.RackCapacity,
 				RackID:                             details.RackID,
 				RackType:                           details.RackType,
 				RAMSize:                            details.RAMSize,
 				RAMUnit:                            details.RAMUnit,
+				Reference:                          details.Reference,
 				RemoteGateway:                      details.RemoteGateway,
 				RemoteIP:                           details.RemoteIP,
 				RemoteMAC:                          details.RemoteMAC,
@@ -211,6 +215,14 @@ func (s *serverDataSource) Schema(
 			"remote_gateway": schema.StringAttribute{
 				Computed:    true,
 				Description: "Remote gateway.",
+			},
+			"reference": schema.StringAttribute{
+				Computed:    true,
+				Description: "Reference of server.",
+			},
+			"public_ip_null_routed": schema.BoolAttribute{
+				Computed:    true,
+				Description: "Whether the public IP of the dedicated server is null routed or not.",
 			},
 			"ram_size": schema.Int32Attribute{
 				Computed:    true,

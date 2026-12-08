@@ -51,22 +51,22 @@ type serverResourceModel struct {
 	LocationUnit                       types.String `tfsdk:"location_unit"`
 	PublicGateway                      types.String `tfsdk:"public_gateway"`
 	PublicIP                           types.String `tfsdk:"public_ip"`
+	PublicIPNullRouted                 types.Bool   `tfsdk:"public_ip_null_routed"`
 	PublicMAC                          types.String `tfsdk:"public_mac"`
 	RackCapacity                       types.String `tfsdk:"rack_capacity"`
 	RackID                             types.String `tfsdk:"rack_id"`
 	RackType                           types.String `tfsdk:"rack_type"`
 	RAMSize                            types.Int32  `tfsdk:"ram_size"`
 	RAMUnit                            types.String `tfsdk:"ram_unit"`
+	Reference                          types.String `tfsdk:"reference"`
 	RemoteGateway                      types.String `tfsdk:"remote_gateway"`
 	RemoteIP                           types.String `tfsdk:"remote_ip"`
 	RemoteMAC                          types.String `tfsdk:"remote_mac"`
 	SerialNumber                       types.String `tfsdk:"serial_number"`
-	Reference                          types.String `tfsdk:"reference"`
 	ReverseLookup                      types.String `tfsdk:"reverse_lookup"`
 	DHCPLease                          types.String `tfsdk:"dhcp_lease"`
 	PoweredOn                          types.Bool   `tfsdk:"powered_on"`
 	PublicNetworkInterfaceOpened       types.Bool   `tfsdk:"public_network_interface_opened"`
-	PublicIPNullRouted                 types.Bool   `tfsdk:"public_ip_null_routed"`
 	RemoteManagementIP                 types.String `tfsdk:"remote_management_ip"`
 	Location                           types.Object `tfsdk:"location"`
 }
@@ -238,6 +238,11 @@ func (s *serverResource) Schema(
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
+			"public_ip_null_routed": schema.BoolAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "Whether the public IP of the dedicated server is null routed or not.",
+			},
 			"public_mac": schema.StringAttribute{
 				Computed:    true,
 				Description: "Public mac address.",
@@ -280,6 +285,14 @@ func (s *serverResource) Schema(
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
+			"reference": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "Reference of server.",
+				Validators: []validator.String{
+					stringvalidator.LengthAtMost(100),
+				},
+			},
 			"remote_gateway": schema.StringAttribute{
 				Computed:    true,
 				Description: "Remote gateway.",
@@ -308,14 +321,6 @@ func (s *serverResource) Schema(
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"reference": schema.StringAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "Reference of server.",
-				Validators: []validator.String{
-					stringvalidator.LengthAtMost(100),
-				},
-			},
 			"reverse_lookup": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
@@ -335,11 +340,6 @@ func (s *serverResource) Schema(
 				Optional:    true,
 				Computed:    true,
 				Description: "Whether the public network interface of the dedicated server is opened or not.",
-			},
-			"public_ip_null_routed": schema.BoolAttribute{
-				Optional:    true,
-				Computed:    true,
-				Description: "Whether the public IP of the dedicated server is null routed or not.",
 			},
 			"remote_management_ip": schema.StringAttribute{
 				Computed:           true,
@@ -401,18 +401,6 @@ func (s *serverResource) Read(
 	if err != nil {
 		utils.SdkError(ctx, &resp.Diagnostics, err, httpResponse)
 		return
-	}
-
-	var publicIPNullRouted bool
-	if networkInterfaces, ok := server.GetNetworkInterfacesOk(); ok {
-		if publicNetworkInterface, ok := networkInterfaces.GetPublicOk(); ok {
-			publicIPNullRouted = publicNetworkInterface.GetNullRouted()
-		}
-	}
-
-	var reference string
-	if contract, ok := server.GetContractOk(); ok {
-		reference = contract.GetReference()
 	}
 
 	details := newServerDetails(server)
@@ -514,22 +502,22 @@ func (s *serverResource) Read(
 				LocationUnit:                       details.LocationUnit,
 				PublicGateway:                      details.PublicGateway,
 				PublicIP:                           details.PublicIP,
+				PublicIPNullRouted:                 details.PublicIPNullRouted,
 				PublicMAC:                          details.PublicMAC,
 				RackCapacity:                       details.RackCapacity,
 				RackID:                             details.RackID,
 				RackType:                           details.RackType,
 				RAMSize:                            details.RAMSize,
 				RAMUnit:                            details.RAMUnit,
+				Reference:                          details.Reference,
 				RemoteGateway:                      details.RemoteGateway,
 				RemoteIP:                           details.RemoteIP,
 				RemoteMAC:                          details.RemoteMAC,
 				SerialNumber:                       details.SerialNumber,
-				Reference:                          types.StringValue(reference),
 				ReverseLookup:                      types.StringValue(reverseLookup),
 				DHCPLease:                          types.StringValue(dhcpLease),
 				PoweredOn:                          types.BoolValue(poweredOn),
 				PublicNetworkInterfaceOpened:       types.BoolValue(publicNetworkOpened),
-				PublicIPNullRouted:                 types.BoolValue(publicIPNullRouted),
 				RemoteManagementIP:                 types.StringValue(ipAddress(details.RemoteIP.ValueString())),
 				Location:                           location,
 			},

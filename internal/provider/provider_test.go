@@ -1760,6 +1760,16 @@ func TestAccDedicatedServerDataSource(t *testing.T) {
 							"contract_id",
 							"12123412312",
 						),
+						resource.TestCheckResourceAttr(
+							"data.leaseweb_dedicated_server.test",
+							"reference",
+							"this is ref",
+						),
+						resource.TestCheckResourceAttr(
+							"data.leaseweb_dedicated_server.test",
+							"public_ip_null_routed",
+							"false",
+						),
 					),
 				},
 			},

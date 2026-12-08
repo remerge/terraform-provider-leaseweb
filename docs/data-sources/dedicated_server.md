@@ -46,12 +46,14 @@ data "leaseweb_dedicated_server" "srv" {
 - `location_unit` (String) The unit of the location.
 - `public_gateway` (String) Public gateway.
 - `public_ip` (String) Public ip address as the API returns it, including the prefix length.
+- `public_ip_null_routed` (Boolean) Whether the public IP of the dedicated server is null routed or not.
 - `public_mac` (String) Public mac address.
 - `rack_capacity` (String) The capacity of the rack.
 - `rack_id` (String) The ID of the rack.
 - `rack_type` (String) The type of the rack.
 - `ram_size` (Number) The size of the ram.
 - `ram_unit` (String) The unit of the ram.
+- `reference` (String) Reference of server.
 - `remote_gateway` (String) Remote gateway.
 - `remote_ip` (String) Remote ip address as the API returns it, including the prefix length.
 - `remote_mac` (String) Remote mac address.
