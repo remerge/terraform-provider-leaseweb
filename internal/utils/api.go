@@ -10,6 +10,7 @@ import (
 	"github.com/leaseweb/leaseweb-go-sdk/dedicatedserver/v2"
 	"github.com/leaseweb/leaseweb-go-sdk/dns"
 	"github.com/leaseweb/leaseweb-go-sdk/ipmgmt"
+	"github.com/leaseweb/leaseweb-go-sdk/networkequipment/v2"
 	"github.com/leaseweb/leaseweb-go-sdk/publiccloud"
 	"github.com/leaseweb/terraform-provider-leaseweb/internal/provider/client"
 )
@@ -44,11 +45,12 @@ func getCoreClient(
 
 // ResourceAPI contains reusable Configure & Metadata functions for resources.
 type ResourceAPI struct {
-	Name               string
-	PubliccloudAPI     publiccloud.PubliccloudAPI
-	DedicatedserverAPI dedicatedserver.DedicatedserverAPI
-	DNSAPI             dns.DnsAPI
-	IPmgmtAPI          ipmgmt.IpmgmtAPI
+	Name                string
+	PubliccloudAPI      publiccloud.PubliccloudAPI
+	DedicatedserverAPI  dedicatedserver.DedicatedserverAPI
+	DNSAPI              dns.DnsAPI
+	IPmgmtAPI           ipmgmt.IpmgmtAPI
+	NetworkequipmentAPI networkequipment.NetworkequipmentAPI
 }
 
 func (p *ResourceAPI) Configure(
@@ -65,6 +67,7 @@ func (p *ResourceAPI) Configure(
 	p.DedicatedserverAPI = coreClient.DedicatedserverAPI
 	p.DNSAPI = coreClient.DNSAPI
 	p.IPmgmtAPI = coreClient.IPmgmtAPI
+	p.NetworkequipmentAPI = coreClient.NetworkequipmentAPI
 }
 
 func (p *ResourceAPI) Metadata(
@@ -77,11 +80,12 @@ func (p *ResourceAPI) Metadata(
 
 // DataSourceAPI contains reusable Configure & Metadata functions for data sources.
 type DataSourceAPI struct {
-	Name               string
-	PubliccloudAPI     publiccloud.PubliccloudAPI
-	DedicatedserverAPI dedicatedserver.DedicatedserverAPI
-	DNSAPI             dns.DnsAPI
-	IPmgmtAPI          ipmgmt.IpmgmtAPI
+	Name                string
+	PubliccloudAPI      publiccloud.PubliccloudAPI
+	DedicatedserverAPI  dedicatedserver.DedicatedserverAPI
+	DNSAPI              dns.DnsAPI
+	IPmgmtAPI           ipmgmt.IpmgmtAPI
+	NetworkequipmentAPI networkequipment.NetworkequipmentAPI
 }
 
 func (d *DataSourceAPI) Configure(
@@ -98,6 +102,7 @@ func (d *DataSourceAPI) Configure(
 	d.PubliccloudAPI = coreClient.PubliccloudAPI
 	d.DNSAPI = coreClient.DNSAPI
 	d.IPmgmtAPI = coreClient.IPmgmtAPI
+	d.NetworkequipmentAPI = coreClient.NetworkequipmentAPI
 }
 
 func (d *DataSourceAPI) Metadata(

@@ -76,6 +76,17 @@ services:
       - path: .env
     extra_hosts:
       - "host.docker.internal:host-gateway"
+  prism_network_equipment:
+    container_name: prism_network_equipment
+    build:
+      dockerfile: docker/prism/Dockerfile
+    command: >
+      mock -p 4010 --host 0.0.0.0 --multiprocess=false
+      ${NETWORK_EQUIPMENT_API_SPEC_URL}
+    env_file:
+      - path: .env
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
   prism-proxy:
     build:
       dockerfile: docker/caddy/Dockerfile
@@ -88,6 +99,7 @@ services:
       - prism_dedicated_server
       - prism_dns
       - prism_ipmgmt
+      - prism_network_equipment
 
 volumes:
   golang:

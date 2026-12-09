@@ -5,6 +5,11 @@ route /publicCloud/v1/* {
 	reverse_proxy prism_public_cloud:4010
 }
 
+route /bareMetals/v2/networkEquipments* {
+	uri strip_prefix /bareMetals/v2
+	reverse_proxy prism_network_equipment:4010
+}
+
 route /bareMetals/v2/* {
 	uri strip_prefix /bareMetals/v2
 	reverse_proxy prism_dedicated_server:4010
