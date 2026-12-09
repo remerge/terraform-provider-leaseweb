@@ -4955,3 +4955,85 @@ func TestAccIpmgmtNullRouteResource(t *testing.T) {
 		})
 	})
 }
+
+func TestAccNetworkEquipmentResource(t *testing.T) {
+	t.Run("imports network equipment", func(t *testing.T) {
+		resource.Test(t, resource.TestCase{
+			ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+			Steps: []resource.TestStep{
+				{
+					Config: providerConfig + `
+					  resource "leaseweb_network_equipment" "test" {
+					  }
+					  `,
+					ResourceName:       "leaseweb_network_equipment.test",
+					ImportState:        true,
+					ImportStatePersist: true,
+					ImportStateId:      "12345",
+				},
+				{
+					Config: providerConfig + `
+					  resource "leaseweb_network_equipment" "test" {
+					  }
+					  `,
+					Check: resource.ComposeAggregateTestCheckFunc(
+						resource.TestCheckResourceAttr("leaseweb_network_equipment.test", "id", "12345"),
+						resource.TestCheckResourceAttr("leaseweb_network_equipment.test", "reference", "My Switch"),
+						resource.TestCheckResourceAttr("leaseweb_network_equipment.test", "type", "SWITCH"),
+						resource.TestCheckResourceAttr("leaseweb_network_equipment.test", "brand", "HP"),
+						resource.TestCheckResourceAttr("leaseweb_network_equipment.test", "model", "PC 2530-48 J9781A"),
+						resource.TestCheckResourceAttr("leaseweb_network_equipment.test", "serial_number", "XN51FPD0QX"),
+						resource.TestCheckResourceAttr("leaseweb_network_equipment.test", "location_site", "AMS-01"),
+						resource.TestCheckResourceAttr("leaseweb_network_equipment.test", "location_unit", "21"),
+						resource.TestCheckResourceAttr("leaseweb_network_equipment.test", "rack_id", "11111"),
+						resource.TestCheckResourceAttr("leaseweb_network_equipment.test", "power_ports.#", "1"),
+						resource.TestCheckResourceAttr("leaseweb_network_equipment.test", "power_ports.0.name", "AMS-01-HALL3-YY11-PDU01"),
+						resource.TestCheckResourceAttr("leaseweb_network_equipment.test", "power_ports.0.port", "7"),
+					),
+				},
+			},
+		})
+	})
+
+	t.Run("creating network equipment causes an error", func(t *testing.T) {
+		resource.Test(t, resource.TestCase{
+			ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+			Steps: []resource.TestStep{
+				{
+					Config: providerConfig + `
+					resource "leaseweb_network_equipment" "test" {
+					  reference = "sw01"
+					}
+					`,
+					ExpectError: regexp.MustCompile(
+						"Resource can only be imported, not created.",
+					),
+				},
+			},
+		})
+	})
+}
+
+func TestAccNetworkEquipmentsDataSource(t *testing.T) {
+	t.Run("lists network equipment", func(t *testing.T) {
+		resource.Test(t, resource.TestCase{
+			ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+			Steps: []resource.TestStep{
+				{
+					Config: providerConfig + `
+					data "leaseweb_network_equipments" "test" {
+					  site = "AMS-01"
+					}
+					`,
+					Check: resource.ComposeAggregateTestCheckFunc(
+						resource.TestCheckResourceAttr("data.leaseweb_network_equipments.test", "network_equipments.#", "2"),
+						resource.TestCheckResourceAttr("data.leaseweb_network_equipments.test", "network_equipments.0.id", "12345"),
+						resource.TestCheckResourceAttr("data.leaseweb_network_equipments.test", "network_equipments.0.reference", "My Private Switch"),
+						resource.TestCheckResourceAttr("data.leaseweb_network_equipments.test", "network_equipments.0.public_ip", "127.0.2.1/24"),
+						resource.TestCheckResourceAttr("data.leaseweb_network_equipments.test", "network_equipments.0.type", "SWITCH"),
+					),
+				},
+			},
+		})
+	})
+}
