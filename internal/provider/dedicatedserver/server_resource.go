@@ -2,10 +2,12 @@ package dedicatedserver
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -492,21 +494,21 @@ func (s *serverResource) Read(
 	poweredOn := pdu.GetStatus() != "off" && ipmi.GetStatus() != "off"
 
 	// Getting server public network interface info
-	var publicNetworkOpened bool
 	operationNetworkInterface, httpResponse, err := s.DedicatedserverAPI.GetNetworkInterface(
 		ctx,
 		state.ID.ValueString(),
 		dedicatedserver.NETWORKTYPEURL_PUBLIC,
 	).Execute()
-	if err != nil && httpResponse != nil && httpResponse.StatusCode != http.StatusNotFound {
-		utils.SdkError(ctx, &resp.Diagnostics, err, httpResponse)
+	publicNetworkOpened, diags := publicNetworkInterfaceOpened(
+		ctx,
+		state.PublicNetworkInterfaceOpened,
+		operationNetworkInterface,
+		httpResponse,
+		err,
+	)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
 		return
-	} else {
-		if operationNetworkInterface != nil {
-			if _, ok := operationNetworkInterface.GetStatusOk(); ok {
-				publicNetworkOpened = operationNetworkInterface.GetStatus() == "open"
-			}
-		}
 	}
 
 	// Getting server DHCP info
@@ -598,12 +600,47 @@ func (s *serverResource) Read(
 				ReverseLookup:                      types.StringValue(reverseLookup),
 				DHCPLease:                          types.StringValue(dhcpLease),
 				PoweredOn:                          types.BoolValue(poweredOn),
-				PublicNetworkInterfaceOpened:       types.BoolValue(publicNetworkOpened),
+				PublicNetworkInterfaceOpened:       publicNetworkOpened,
 				RemoteManagementIP:                 types.StringValue(ipAddress(details.RemoteIP.ValueString())),
 				Location:                           location,
 			},
 		)...,
 	)
+}
+
+// publicNetworkInterfaceOpened returns whether the public network interface
+// is open. A server without a public interface (404) reports false. The API
+// answers 5xx for some servers whose switch assignment is missing in
+// Leaseweb's inventory; that is a Leaseweb problem the server itself does
+// not have, so it only warns and keeps the value the state already had.
+func publicNetworkInterfaceOpened(
+	ctx context.Context,
+	prior types.Bool,
+	networkInterface *dedicatedserver.OperationNetworkInterface,
+	httpResponse *http.Response,
+	err error,
+) (types.Bool, diag.Diagnostics) {
+	var diags diag.Diagnostics
+	switch {
+	case err == nil:
+		return types.BoolValue(networkInterface != nil && networkInterface.GetStatus() == "open"), diags
+	case httpResponse == nil, httpResponse.StatusCode == http.StatusNotFound:
+		return types.BoolValue(false), diags
+	case httpResponse.StatusCode >= http.StatusInternalServerError:
+		diags.AddWarning(
+			"Public network interface status unavailable",
+			fmt.Sprintf(
+				"The Leaseweb API answered %s for the public network interface, so public_network_interface_opened keeps its previous value. "+
+					"Leaseweb support can fix the server's switch assignment in their inventory.",
+				httpResponse.Status,
+			),
+		)
+		return prior, diags
+	default:
+		var sdkDiags diag.Diagnostics
+		utils.SdkError(ctx, &sdkDiags, err, httpResponse)
+		return prior, sdkDiags
+	}
 }
 
 func resourcePortAttributes() map[string]schema.Attribute {
