@@ -477,7 +477,7 @@ func (s *serverResource) Read(
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	publicIP := ipAddress(details.PublicIP.ValueString())
+	publicIP := utils.IPAddress(details.PublicIP.ValueString())
 
 	// Getting server power info
 	getServerPowerStatusResult, httpResponse, err := s.DedicatedserverAPI.GetPowerStatus(
@@ -601,7 +601,7 @@ func (s *serverResource) Read(
 				DHCPLease:                          types.StringValue(dhcpLease),
 				PoweredOn:                          types.BoolValue(poweredOn),
 				PublicNetworkInterfaceOpened:       publicNetworkOpened,
-				RemoteManagementIP:                 types.StringValue(ipAddress(details.RemoteIP.ValueString())),
+				RemoteManagementIP:                 types.StringValue(utils.IPAddress(details.RemoteIP.ValueString())),
 				Location:                           location,
 			},
 		)...,
@@ -733,7 +733,7 @@ func (s *serverResource) Update(
 		_, response, err := s.DedicatedserverAPI.UpdateIpProfile(
 			ctx,
 			state.ID.ValueString(),
-			ipAddress(state.PublicIP.ValueString()),
+			utils.IPAddress(state.PublicIP.ValueString()),
 		).UpdateIpProfileOpts(*opts).Execute()
 		if err != nil {
 			utils.SdkError(ctx, &resp.Diagnostics, err, response)
@@ -748,7 +748,7 @@ func (s *serverResource) Update(
 			_, response, err := s.DedicatedserverAPI.NullIpRoute(
 				ctx,
 				state.ID.ValueString(),
-				ipAddress(state.PublicIP.ValueString()),
+				utils.IPAddress(state.PublicIP.ValueString()),
 			).Execute()
 			if err != nil {
 				utils.SdkError(ctx, &resp.Diagnostics, err, response)
@@ -758,7 +758,7 @@ func (s *serverResource) Update(
 			_, response, err := s.DedicatedserverAPI.RemoveNullIpRoute(
 				ctx,
 				state.ID.ValueString(),
-				ipAddress(state.PublicIP.ValueString()),
+				utils.IPAddress(state.PublicIP.ValueString()),
 			).Execute()
 			if err != nil {
 				utils.SdkError(ctx, &resp.Diagnostics, err, response)

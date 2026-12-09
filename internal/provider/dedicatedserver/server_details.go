@@ -2,9 +2,7 @@ package dedicatedserver
 
 import (
 	"context"
-	"net"
 	"strconv"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -273,16 +271,4 @@ func newServerDetails(
 func float32ToFloat64(v float32) float64 {
 	f, _ := strconv.ParseFloat(strconv.FormatFloat(float64(v), 'f', -1, 32), 64)
 	return f
-}
-
-// ipAddress returns the address part of an interface IP the API returns
-// with a prefix length ("95.211.20.42/26" becomes "95.211.20.42"), for API
-// endpoints that take the bare address. A value that is not an IP address
-// is returned unchanged.
-func ipAddress(value string) string {
-	ip := net.ParseIP(strings.SplitN(value, "/", 2)[0])
-	if ip == nil {
-		return value
-	}
-	return ip.String()
 }
