@@ -5,7 +5,7 @@ This repository is remerge's fork of
 It builds the provider that remerge workspaces use while they need a fix
 upstream has not released yet, and it is where remerge's fixes are prepared
 for upstream. Workspaces use upstream's `LeaseWeb/leaseweb` by default and
-switch to `app.terraform.io/remerge/leaseweb` only while they need such a fix.
+switch to `remerge/leaseweb` only while they need such a fix.
 
 ## Branches
 
@@ -26,8 +26,9 @@ git merge v1.33.0
 
 Expected conflicts:
 
-- `.github/workflows/release.yml`: keep our trigger, environment and publish
-  step, and take upstream's action version bumps.
+- `.github/workflows/release.yml`: keep our tag pattern and `release`
+  environment, take everything else from upstream.
+- `.goreleaser.yml`: keep our reduced platform list.
 - Files of a patch that upstream merged in its own form: take upstream's
   version.
 
@@ -66,8 +67,11 @@ leave the version out and version constraints such as `>=` match them.
 The tag starts the `Release` workflow in the `release` environment, which a
 member of `core` approves in the Actions tab. GoReleaser builds linux and
 darwin for amd64 and arm64 and signs the checksums with the remerge provider
-signing key (`BE4A06EBF9E0332A`). The workflow then publishes the version to
-the HCP Terraform private registry.
+signing key (`BE4A06EBF9E0332A`) and publishes them as a GitHub release. The
+public Terraform Registry picks the release up as a version of
+[`remerge/leaseweb`](https://registry.terraform.io/providers/remerge/leaseweb)
+and verifies the signature with the public key registered for the `remerge`
+namespace.
 
 Workspaces pin the exact version:
 
@@ -75,8 +79,8 @@ Workspaces pin the exact version:
 terraform {
   required_providers {
     leaseweb = {
-      source  = "app.terraform.io/remerge/leaseweb"
-      version = "1.32.1002"
+      source  = "remerge/leaseweb"
+      version = "1.32.1004"
     }
   }
 }
@@ -86,7 +90,9 @@ Earlier tags (`v1.32.1-remerge.N`) used a prerelease suffix, which only an
 exact pin selects.
 
 Moving a workspace between `LeaseWeb/leaseweb` and `remerge/leaseweb` in either
-direction also needs `terraform state replace-provider` in that workspace.
+direction also needs `terraform state replace-provider` in that workspace. So
+does the move from the retired `app.terraform.io/remerge/leaseweb`, which
+served releases up to `v1.32.1003` from the HCP Terraform private registry.
 
-The registry entries, the signing key and the `release` environment are
-managed in remerge/terraform-cloud (`registry-providers.tf`).
+The `release` environment and its signing-key secrets are still managed in
+remerge/terraform-cloud (`registry-providers.tf`).
