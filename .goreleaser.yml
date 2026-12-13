@@ -16,8 +16,7 @@ builds:
       - -trimpath
     ldflags:
       - "-s -w -X main.version={{.Version}} -X main.commit={{.Commit}}"
-    # Only the platforms remerge runs Terraform on: HCP Terraform agents and
-    # laptops.
+    # Only the platforms remerge runs Terraform on: CI runners and laptops.
     goos:
       - linux
       - darwin

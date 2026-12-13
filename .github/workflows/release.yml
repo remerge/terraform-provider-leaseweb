@@ -1,16 +1,15 @@
-# Terraform Provider release workflow for remerge builds.
+# Terraform Provider release workflow.
 name: Release
 
-# Builds a remerge release tag, whose patch number has four digits (e.g.
-# v1.32.1002, see REMERGE.md), and publishes it as a GitHub release. The public
-# Terraform Registry picks the release up as a version of remerge/leaseweb.
-# Upstream "v*" tags are not built here.
+# This GitHub action creates a release when a remerge release tag, whose patch
+# number has four digits (e.g. v1.32.1002, see REMERGE.md), is created.
 on:
   push:
     tags:
       - "v[0-9]+.[0-9]+.[1-9][0-9][0-9][0-9]"
 
-# GoReleaser creates the GitHub release.
+# Releases need permissions to read and write the repository contents.
+# GitHub considers creating releases and uploading assets as writing contents.
 permissions:
   contents: write
 
@@ -40,5 +39,6 @@ jobs:
         with:
           args: release --clean
         env:
+          # GitHub sets the GITHUB_TOKEN secret automatically.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GPG_FINGERPRINT: ${{ steps.import_gpg.outputs.fingerprint }}

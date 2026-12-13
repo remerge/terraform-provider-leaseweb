@@ -26,8 +26,9 @@ git merge v1.33.0
 
 Expected conflicts:
 
-- `.github/workflows/release.yml`: keep our trigger, environment and publish
-  step, and take upstream's action version bumps.
+- `.github/workflows/release.yml`: keep our tag pattern and `release`
+  environment, take everything else from upstream.
+- `.goreleaser.yml`: keep our reduced platform list.
 - Files of a patch that upstream merged in its own form: take upstream's
   version.
 
