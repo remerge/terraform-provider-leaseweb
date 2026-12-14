@@ -1483,12 +1483,7 @@ func TestAccDataTrafficNotificationSettingResource(t *testing.T) {
 func TestAccDedicatedServerInstallationResource(t *testing.T) {
 	t.Run("install os on a dedicated server",
 		func(t *testing.T) {
-			resource.Test(t, resource.TestCase{
-				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-				Steps: []resource.TestStep{
-					// Create testing
-					{
-						Config: providerConfig + `
+			installationConfig := providerConfig + `
 						resource "leaseweb_dedicated_server_installation" "test" {
 							dedicated_server_id = "12345"
 						    operating_system_id = "UBUNTU_22_04_64BIT"
@@ -1530,7 +1525,14 @@ func TestAccDedicatedServerInstallationResource(t *testing.T) {
 								number_of_disks = 2
 								type = "SW"
 							}
-						}`,
+						}`
+
+			resource.Test(t, resource.TestCase{
+				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+				Steps: []resource.TestStep{
+					// Create testing
+					{
+						Config: installationConfig,
 						Check: resource.ComposeAggregateTestCheckFunc(
 							resource.TestCheckResourceAttr(
 								"leaseweb_dedicated_server_installation.test",
@@ -1551,6 +1553,25 @@ func TestAccDedicatedServerInstallationResource(t *testing.T) {
 						ImportStateId:                        "12345",
 						ImportStateVerifyIdentifierAttribute: "dedicated_server_id",
 						ImportStateVerifyIgnore:              []string{"callback_url", "control_panel_id", "hostname", "password", "ssh_keys", "post_install_script", "raid"},
+					},
+					// An import block records the configuration in place: the
+					// installation's inputs cannot be read back, and replacing it
+					// would reinstall the server.
+					{
+						Config:             installationConfig,
+						ResourceName:       "leaseweb_dedicated_server_installation.test",
+						ImportState:        true,
+						ImportStateKind:    resource.ImportBlockWithID,
+						ImportStateId:      "12345",
+						ExpectNonEmptyPlan: true,
+						ImportPlanChecks: resource.ImportPlanChecks{
+							PreApply: []plancheck.PlanCheck{
+								plancheck.ExpectResourceAction(
+									"leaseweb_dedicated_server_installation.test",
+									plancheck.ResourceActionUpdate,
+								),
+							},
+						},
 					},
 				},
 			})

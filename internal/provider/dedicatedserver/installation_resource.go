@@ -18,6 +18,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int32planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -82,6 +84,10 @@ func (i *installationResource) Schema(
 	raid := func() schema.SingleNestedAttribute {
 		return schema.SingleNestedAttribute{
 			Optional: true,
+			Computed: true,
+			PlanModifiers: []planmodifier.Object{
+				objectplanmodifier.UseStateForUnknown(),
+			},
 			Attributes: map[string]schema.Attribute{
 				"level": schema.Int32Attribute{
 					Description: "RAID level to apply to your installation, this value is only required if you specify a type HW or SW. Valid options are \n  - *0*\n  - *1*\n  - *5*\n  - *10*\n",
@@ -90,14 +96,14 @@ func (i *installationResource) Schema(
 						int32validator.OneOf([]int32{0, 1, 5, 10}...),
 					},
 					PlanModifiers: []planmodifier.Int32{
-						int32planmodifier.RequiresReplace(),
+						requiresReplaceUnlessImportedInt32(),
 					},
 				},
 				"number_of_disks": schema.Int32Attribute{
 					Description: "The number of disks you want to apply RAID on. If not specified all disks are used",
 					Optional:    true,
 					PlanModifiers: []planmodifier.Int32{
-						int32planmodifier.RequiresReplace(),
+						requiresReplaceUnlessImportedInt32(),
 					},
 				},
 				"type": schema.StringAttribute{
@@ -107,7 +113,7 @@ func (i *installationResource) Schema(
 						stringvalidator.OneOf([]string{"HW", "SW", "NONE"}...),
 					},
 					PlanModifiers: []planmodifier.String{
-						stringplanmodifier.RequiresReplace(),
+						requiresReplaceUnlessImportedString(),
 					},
 				},
 			},
@@ -118,6 +124,9 @@ func (i *installationResource) Schema(
 		return schema.ListNestedAttribute{
 			Optional: true,
 			Computed: true,
+			PlanModifiers: []planmodifier.List{
+				listplanmodifier.UseStateForUnknown(),
+			},
 			NestedObject: schema.NestedAttributeObject{
 				Attributes: map[string]schema.Attribute{
 					"filesystem": schema.StringAttribute{
@@ -125,7 +134,7 @@ func (i *installationResource) Schema(
 						Optional:    true,
 						Computed:    true,
 						PlanModifiers: []planmodifier.String{
-							stringplanmodifier.RequiresReplace(),
+							requiresReplaceUnlessImportedString(),
 						},
 					},
 					"mountpoint": schema.StringAttribute{
@@ -133,7 +142,7 @@ func (i *installationResource) Schema(
 						Optional:    true,
 						Computed:    true,
 						PlanModifiers: []planmodifier.String{
-							stringplanmodifier.RequiresReplace(),
+							requiresReplaceUnlessImportedString(),
 						},
 					},
 					"size": schema.StringAttribute{
@@ -141,7 +150,7 @@ func (i *installationResource) Schema(
 						Optional:    true,
 						Computed:    true,
 						PlanModifiers: []planmodifier.String{
-							stringplanmodifier.RequiresReplace(),
+							requiresReplaceUnlessImportedString(),
 						},
 					},
 				},
@@ -162,21 +171,21 @@ func (i *installationResource) Schema(
 				Description: "The ID of a server",
 				Required:    true,
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					requiresReplaceUnlessImportedString(),
 				},
 			},
 			"callback_url": schema.StringAttribute{
 				Description: "Url which will receive callbacks when the installation is finished or failed",
 				Optional:    true,
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					requiresReplaceUnlessImportedString(),
 				},
 			},
 			"control_panel_id": schema.StringAttribute{
 				Description: "Control panel identifier",
 				Optional:    true,
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					requiresReplaceUnlessImportedString(),
 				},
 			},
 			"device": schema.StringAttribute{
@@ -184,7 +193,8 @@ func (i *installationResource) Schema(
 				Optional:    true,
 				Computed:    true,
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					stringplanmodifier.UseStateForUnknown(),
+					requiresReplaceUnlessImportedString(),
 				},
 			},
 			"hostname": schema.StringAttribute{
@@ -192,14 +202,15 @@ func (i *installationResource) Schema(
 				Optional:    true,
 				Computed:    true,
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					stringplanmodifier.UseStateForUnknown(),
+					requiresReplaceUnlessImportedString(),
 				},
 			},
 			"operating_system_id": schema.StringAttribute{
 				Description: "Operating system identifier",
 				Required:    true,
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					requiresReplaceUnlessImportedString(),
 				},
 			},
 			"partitions": partitions(),
@@ -208,14 +219,14 @@ func (i *installationResource) Schema(
 				Optional:    true,
 				Sensitive:   true,
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					requiresReplaceUnlessImportedString(),
 				},
 			},
 			"post_install_script": schema.StringAttribute{
 				Description: "A valid bash script to run right after the installation.",
 				Optional:    true,
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					requiresReplaceUnlessImportedString(),
 				},
 			},
 			"power_cycle": schema.BoolAttribute{
@@ -223,7 +234,8 @@ func (i *installationResource) Schema(
 				Optional:    true,
 				Computed:    true,
 				PlanModifiers: []planmodifier.Bool{
-					boolplanmodifier.RequiresReplace(),
+					boolplanmodifier.UseStateForUnknown(),
+					requiresReplaceUnlessImportedBool(),
 				},
 			},
 			"raid": raid(),
@@ -232,7 +244,7 @@ func (i *installationResource) Schema(
 				Optional:    true,
 				ElementType: types.StringType,
 				PlanModifiers: []planmodifier.Set{
-					setplanmodifier.RequiresReplace(),
+					requiresReplaceUnlessImportedSet(),
 				},
 			},
 			"timezone": schema.StringAttribute{
@@ -240,7 +252,8 @@ func (i *installationResource) Schema(
 				Optional:    true,
 				Computed:    true,
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					stringplanmodifier.UseStateForUnknown(),
+					requiresReplaceUnlessImportedString(),
 				},
 			},
 		},
@@ -356,13 +369,18 @@ func (i *installationResource) Create(
 	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
 }
 
+// ImportState adopts the installation already on the server. An installation
+// is a one-shot job whose inputs (password, post-install script, SSH keys, ...)
+// cannot be read back, so the imported state never matches the configuration.
+// The private state flag set here makes the next plan adopt the configuration
+// in place instead of replacing the resource, which would reinstall the server.
 func (i *installationResource) ImportState(
 	ctx context.Context,
 	req resource.ImportStateRequest,
 	resp *resource.ImportStateResponse,
 ) {
-	// Retrieve import ID and save to id attribute
 	resource.ImportStatePassthroughID(ctx, path.Root("dedicated_server_id"), req, resp)
+	resp.Diagnostics.Append(resp.Private.SetKey(ctx, importedPrivateStateKey, []byte("true"))...)
 }
 
 func (i *installationResource) Read(
@@ -389,7 +407,13 @@ func (i *installationResource) Read(
 	jobs := result.GetJobs()
 
 	if len(jobs) == 0 {
-		utils.ReportError(fmt.Sprintf("No installation jobs found for server %s", serverID), &resp.Diagnostics)
+		// Leaseweb drops old jobs. The server is still installed, so keep the
+		// state instead of failing every plan, or every import.
+		resp.Diagnostics.AddWarning(
+			"No finished installation job",
+			fmt.Sprintf("No finished installation job found for server %s; keeping the installation as recorded in state.", serverID),
+		)
+		resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 		return
 	}
 	job := jobs[0]
@@ -404,11 +428,33 @@ func (i *installationResource) Read(
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 }
 
+// Update only runs for an imported installation: on every other resource each
+// change requires replacement. It records the configuration in state without
+// starting a job and clears the import flag, so later changes replace again.
 func (i *installationResource) Update(
-	_ context.Context,
-	_ resource.UpdateRequest,
-	_ *resource.UpdateResponse,
+	ctx context.Context,
+	req resource.UpdateRequest,
+	resp *resource.UpdateResponse,
 ) {
+	var plan, state installationResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Nested attributes left out of a configured partition or RAID block stay
+	// unknown in the plan, and state must not hold unknown values; keep what
+	// Read found on the server instead.
+	if !fullyKnown(ctx, plan.Partitions) {
+		plan.Partitions = state.Partitions
+	}
+	if !fullyKnown(ctx, plan.Raid) {
+		plan.Raid = state.Raid
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, plan)...)
+	resp.Diagnostics.Append(resp.Private.SetKey(ctx, importedPrivateStateKey, nil)...)
 }
 
 func (i *installationResource) Delete(
@@ -416,6 +462,76 @@ func (i *installationResource) Delete(
 	_ resource.DeleteRequest,
 	_ *resource.DeleteResponse,
 ) {
+}
+
+// importedPrivateStateKey marks an installation adopted by import whose
+// configuration has not been recorded in state yet.
+const importedPrivateStateKey = "imported"
+
+const requiresReplaceUnlessImportedDescription = "Changing this value reinstalls the server, except on the first apply after an import, which only records the configuration."
+
+// privateState is the part of the framework's private state data the plan
+// modifiers need; its concrete type lives in an internal package.
+type privateState interface {
+	GetKey(ctx context.Context, key string) ([]byte, diag.Diagnostics)
+}
+
+func requiresReplaceUnlessImported(ctx context.Context, private privateState) (bool, diag.Diagnostics) {
+	value, diags := private.GetKey(ctx, importedPrivateStateKey)
+	return len(value) == 0, diags
+}
+
+func requiresReplaceUnlessImportedString() planmodifier.String {
+	return stringplanmodifier.RequiresReplaceIf(
+		func(ctx context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+			var diags diag.Diagnostics
+			resp.RequiresReplace, diags = requiresReplaceUnlessImported(ctx, req.Private)
+			resp.Diagnostics.Append(diags...)
+		},
+		requiresReplaceUnlessImportedDescription,
+		requiresReplaceUnlessImportedDescription,
+	)
+}
+
+func requiresReplaceUnlessImportedInt32() planmodifier.Int32 {
+	return int32planmodifier.RequiresReplaceIf(
+		func(ctx context.Context, req planmodifier.Int32Request, resp *int32planmodifier.RequiresReplaceIfFuncResponse) {
+			var diags diag.Diagnostics
+			resp.RequiresReplace, diags = requiresReplaceUnlessImported(ctx, req.Private)
+			resp.Diagnostics.Append(diags...)
+		},
+		requiresReplaceUnlessImportedDescription,
+		requiresReplaceUnlessImportedDescription,
+	)
+}
+
+func requiresReplaceUnlessImportedBool() planmodifier.Bool {
+	return boolplanmodifier.RequiresReplaceIf(
+		func(ctx context.Context, req planmodifier.BoolRequest, resp *boolplanmodifier.RequiresReplaceIfFuncResponse) {
+			var diags diag.Diagnostics
+			resp.RequiresReplace, diags = requiresReplaceUnlessImported(ctx, req.Private)
+			resp.Diagnostics.Append(diags...)
+		},
+		requiresReplaceUnlessImportedDescription,
+		requiresReplaceUnlessImportedDescription,
+	)
+}
+
+func requiresReplaceUnlessImportedSet() planmodifier.Set {
+	return setplanmodifier.RequiresReplaceIf(
+		func(ctx context.Context, req planmodifier.SetRequest, resp *setplanmodifier.RequiresReplaceIfFuncResponse) {
+			var diags diag.Diagnostics
+			resp.RequiresReplace, diags = requiresReplaceUnlessImported(ctx, req.Private)
+			resp.Diagnostics.Append(diags...)
+		},
+		requiresReplaceUnlessImportedDescription,
+		requiresReplaceUnlessImportedDescription,
+	)
+}
+
+func fullyKnown(ctx context.Context, value attr.Value) bool {
+	tfValue, err := value.ToTerraformValue(ctx)
+	return err == nil && tfValue.IsFullyKnown()
 }
 
 func (i *installationResource) getJob(serverID, jobID string, ctx context.Context, resp *resource.CreateResponse) *dedicatedserver.CurrentJob {
